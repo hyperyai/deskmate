@@ -35,9 +35,10 @@ const desktop = await claude.use('desktop');
 desktop.fs            // read and write files
 desktop.childProcess  // run programs (exec / spawn)
 desktop.pty           // a real terminal
-desktop.window        // window chrome: title bar style, vibrancy, size
+desktop.window        // title bar style, vibrancy, size
 desktop.app.dock      // the Dock icon
-// ...plus notifications, global shortcuts, floating windows and a menu bar item
+// ...plus notifications, global shortcuts, floating windows
+// and a menu bar item
 ```
 
 Anything risky sits behind a permission the person grants on first use: `full-access` (files and processes), `overlay`, `shortcuts`, `notifications`, `menu-bar`. You declare what you need in a small manifest tag in the page:
@@ -102,11 +103,18 @@ Here's the catch the demos don't mention: **an artifact can't `fetch()` any othe
 But an installed app with full access can run programs. So the app runs `curl`. To keep everything else normal, I wrapped it as a drop-in `fetch` that returns a real, streamed `Response`:
 
 ```js
-// An installed artifact app can't fetch() other sites, but it can run curl.
-function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
-  const h = headers instanceof Headers ? Object.fromEntries(headers) : headers;
+// An installed artifact app can't fetch() other sites,
+// but it can run curl.
+function curlFetch(url, options = {}) {
+  const { method = 'GET', headers = {}, body, signal } = options;
+  const h = headers instanceof Headers
+    ? Object.fromEntries(headers)
+    : headers;
+
   const args = ['-sSNi', '-X', method, String(url)];
-  for (const [k, v] of Object.entries(h)) args.push('-H', `${k}: ${v}`);
+  for (const [name, value] of Object.entries(h)) {
+    args.push('-H', `${name}: ${value}`);
+  }
   if (body != null) args.push('--data-binary', '@-');
 
   const p = desktop.childProcess.spawn('curl', args);
@@ -117,10 +125,12 @@ function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
     let ctrl;
     let started = false;
     let aborted = false;
-    const stream = new ReadableStream({ start: (c) => { ctrl = c; } });
+    const stream = new ReadableStream({
+      start: (c) => { ctrl = c; },
+    });
     const fail = (err) => (started ? ctrl.error(err) : reject(err));
 
-    // An abort must look like an abort, never like a complete reply.
+    // An abort must look like an abort, not a complete reply.
     signal?.addEventListener('abort', () => {
       aborted = true;
       p.kill();
@@ -143,16 +153,23 @@ function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
         const statusLine = block.split(/\r?\n/)[0];
         const match = statusLine.match(/^HTTP\/[\d.]+ (\d{3})/);
         const status = Number(match?.[1]);
-        if (!status) throw new TypeError(`Bad response: ${statusLine}`);
+        if (!status) {
+          throw new TypeError(`Bad response: ${statusLine}`);
+        }
 
-        // Skip "100 Continue" and proxy "Connection established" blocks.
-        if (status < 200 || /connection established/i.test(statusLine)) {
+        // Skip "100 Continue" and a proxy's
+        // "Connection established" block.
+        const proxy = /connection established/i.test(statusLine);
+        if (status < 200 || proxy) {
           continue;
         }
 
         started = true;
         const responseHeaders = parseHeaders(block);
-        resolve(new Response(stream, { status, headers: responseHeaders }));
+        resolve(new Response(stream, {
+          status,
+          headers: responseHeaders,
+        }));
         if (head) ctrl.enqueue(enc.encode(head));
       }
     });
@@ -233,7 +250,8 @@ Tokens expire, so every authenticated request goes through one helper. It refres
 ```js
 async function authFetch(url, init = {}) {
   const send = async () => {
-    const headers = Object.fromEntries(new Headers(init.headers ?? {}));
+    const given = new Headers(init.headers ?? {});
+    const headers = Object.fromEntries(given);
     headers.authorization = `Bearer ${await token()}`;
     // hf is curlFetch in the installed app, plain fetch elsewhere.
     return hf(url, { ...init, headers });
@@ -242,7 +260,8 @@ async function authFetch(url, init = {}) {
   const response = await send();
   if (response.status !== 401) return response;
 
-  // A 401 means the request didn't run, so sending it again is safe.
+  // A 401 means the request didn't run,
+  // so sending it again is safe.
   await refresh();
   return send();
 }
@@ -254,7 +273,8 @@ The refresh itself is **single-flight**. On launch, the app loads your profile, 
 let refreshing = null;
 
 // Every caller shares the refresh that is already in flight.
-// doRefresh() sends one refresh_token grant and saves the new tokens.
+// doRefresh() sends one refresh_token grant
+// and saves the new tokens.
 function refresh() {
   refreshing ??= doRefresh().finally(() => {
     refreshing = null;
@@ -271,7 +291,8 @@ Every Hypery user belongs to teams: a personal one plus any organizations. Usage
 const { memberships } = await api('/api/auth/list_memberships');
 
 // Show a team picker (the personal team appears as "Personal")
-// and remember the choice. From then on, every authenticated call adds:
+// and remember the choice. From then on,
+// every authenticated call adds:
 //
 //   x-hypery-active-organization-id: <teamId>
 ```
@@ -293,7 +314,10 @@ So the app draws its own list: an input, a filtered list of up to 80 matches, ar
 The first version hand-wrote its streaming, its SSE parser and its error handling. That's exactly the code an SDK should own. `@hyperyai/sdk` ships an `agents` entry that is dependency-free ESM, so it loads straight from jsDelivr inside an artifact:
 
 ```js
-import {
+const SDK = 'https://cdn.jsdelivr.net/npm/@hyperyai/sdk@3.2.2'
+  + '/dist/agents/index.js/+esm';
+
+const {
   createHyperyModel,
   createAgentRuntime,
   runAgentLoop,
@@ -305,10 +329,10 @@ import {
   chooseOrchestrationSkill,
   createOrchestration,
   indexedDbStore,
-} from 'https://cdn.jsdelivr.net/npm/@hyperyai/sdk@3.2.2/dist/agents/index.js/+esm';
+} = await import(SDK);
 ```
 
-(Artifacts require library versions pinned to a release at least two weeks old, which is why this is 3.2.2.)
+(The app itself uses a plain `import` with the same URL; it's split here to fit. Artifacts require library versions pinned to a release at least two weeks old, which is why this is 3.2.2.)
 
 The key is that the SDK's model call accepts a custom `fetch`:
 
@@ -332,7 +356,8 @@ That's the entire integration. Streaming, retries on a dropped stream and error 
 On top of `callModel`, the SDK has a full agent runtime. The main agent gets a `task` tool that starts **helper agents**, plus `send_message`, `await_agent` and friends to talk to them. The SDK ships planner, explorer, builder and reviewer profiles; Deskmate uses the three read-only ones. This is the wiring, simplified from the repo:
 
 ```js
-// The SDK's read-only helper profiles: planner, explorer and reviewer.
+// The SDK's read-only helper profiles:
+// planner, explorer and reviewer.
 const helpers = BUILTIN_PROFILES.filter((p) => p.readOnly);
 
 const runtime = createAgentRuntime({
@@ -372,7 +397,7 @@ Which model runs which role isn't hard-coded. It comes from **orchestration skil
 ---
 name: auto-light
 kind: orchestration
-description: Everyday requests. Your model leads; helpers use a fast model.
+description: Everyday requests; helpers use a fast model.
 modes: auto
 swarm: anthropic/claude-haiku-5.5
 swarm_effort: low
@@ -386,7 +411,7 @@ once per image in the same turn.
 ---
 name: ultra-deep-work
 kind: orchestration
-description: Big requests. A lead plans, a swarm works, an advisor reviews.
+description: Big requests; lead, swarm and advisor.
 modes: ultra
 lead: anthropic/claude-sonnet-5.5
 swarm: anthropic/claude-haiku-5.5
@@ -426,8 +451,9 @@ const imageTool = {
     function: {
       name: 'generate_image',
       description:
-        'Create one image from a detailed prompt and show it to the user. ' +
-        'For several images, call it several times in the same turn.',
+        'Create one image from a detailed prompt and show it '
+        + 'to the user. For several images, call it several '
+        + 'times in the same turn.',
       parameters: {
         type: 'object',
         properties: { prompt: { type: 'string' } },
@@ -450,7 +476,8 @@ async function generateImage(messages, model) {
   });
 
   // The images arrive as data: URLs.
-  return r.choices[0].message.images.map((img) => img.image_url.url);
+  const { images } = r.choices[0].message;
+  return images.map((img) => img.image_url.url);
 }
 ```
 
@@ -465,7 +492,8 @@ Helpers can finish after their reply is done, so every image has to know which r
 ```js
 function newTurn(bubble) {
   const turn = {
-    // The chat this reply belongs to, and whether the reply has finished.
+    // The chat this reply belongs to,
+    // and whether the reply has finished.
     chatId,
     done: false,
 
@@ -475,9 +503,13 @@ function newTurn(bubble) {
     },
 
     show(urls) {
-      images.insertAdjacentHTML('beforeend', urls.map(imgHtml).join(''));
-      // A background helper's image can arrive after the reply finished.
-      if (turn.done && chatId === turn.chatId) saveChat(turn.chatId);
+      const html = urls.map(imgHtml).join('');
+      images.insertAdjacentHTML('beforeend', html);
+
+      // A background helper's image can arrive
+      // after the reply finished.
+      const sameChat = chatId === turn.chatId;
+      if (turn.done && sameChat) saveChat(turn.chatId);
     },
 
     note(text, activity) {
@@ -497,7 +529,8 @@ function newTurn(bubble) {
 
 ```js
 await desktop.window.setOptions({
-  // Traffic lights float over the content, centered in the sidebar's top.
+  // Traffic lights float over the content,
+  // centered in the sidebar's top bar.
   titleBarStyle: 'hiddenInset',
   trafficLightPosition: { x: 18, y: 19 },
   // The real macOS sidebar material, behind a transparent sidebar.
@@ -540,7 +573,9 @@ steps:
   - uses: actions/setup-node@v5
     with: { node-version: 22 }
   - run: node scripts/check.mjs
-  - run: npx --yes @biomejs/biome@2.2.0 lint scripts/.app.mjs scripts/check.mjs
+  - run: >-
+      npx --yes @biomejs/biome@2.2.0 lint
+      scripts/.app.mjs scripts/check.mjs
 ```
 
 One honest limit of the tooling: Claude's computer use treats an installed artifact app like a browser. It can take screenshots but can't click or type in it. So every check in the real app was me clicking while Claude Code read the screenshots, and the logic was tested in Chrome and Node against the live API.
