@@ -476,7 +476,7 @@ const runtime = createAgentRuntime({
   // A helper's images go to the reply that started it (captured when it spawned), even if it finishes later.
   execChildTool: (c, ctx) => runImageTool(c, helperShow.get(ctx.session.id) ?? showImages),
   childSystemPrompt: (ctx) => ctx.profile.instructions,
-  onEvent: (e) => { if (e.type === 'session') { if (!helperShow.has(e.sessionId)) helperShow.set(e.sessionId, showImages); agentNote?.(`${e.profile}: ${e.status}`); } },
+  onEvent: (e) => { if (e.type === 'session') { if (!helperShow.has(e.sessionId)) helperShow.set(e.sessionId, showImages); agentNote?.(`${e.profile}: ${e.status}`, true); } },
 });
 let agentNote = null;
 const helperShow = new Map();
@@ -488,7 +488,7 @@ ${ORCHESTRATOR_GUIDANCE}`;
 async function chat(onDelta) {
   const mode = $('#mode').value, task = String(messages.at(-1)?.content ?? '');
   const skill = mode === 'off' ? null : await chooseOrchestrationSkill(callModel, SKILLS, task, mode).catch(() => null);
-  orch = createOrchestration(callModel, { mode, skill, onEvent: (e) => { if (e.type === 'skill') agentNote?.(`skill: ${e.skill}`); if (e.type === 'role:model') agentNote?.(`${e.role}: ${e.model}`); } });
+  orch = createOrchestration(callModel, { mode, skill, onEvent: (e) => { if (e.type === 'skill') agentNote?.(`skill: ${e.skill}`); if (e.type === 'role:model') agentNote?.(`${e.role}: ${e.model}`); if (e.type === 'advisor:call') agentNote?.(`advisor reviewing (${e.trigger})`, true); } });
   const run = () => runAgentLoop({
     messages: [{ role: 'system', content: orch.guidance ? `${SYSTEM}\n\n${orch.guidance}` : SYSTEM }, ...messages],
     tools: [imageTool, ...orchestrationTools(runtime, helpers)],
@@ -526,8 +526,8 @@ async function sendMessage(text) {
   const el = bubble('assistant', '<div class="agents" hidden></div><div class="txt"><span class="dots"><span></span><span></span><span></span></span></div><div class="imgs"></div>');
   const txt = el.querySelector('.txt'), imgs = el.querySelector('.imgs'), agents = el.querySelector('.agents');
   showImages = (urls) => { txt.querySelector('.dots')?.remove(); imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join('')); if (!busy && chatId === sendChat) saveChat(); };
-  let out = '', queued = false, notes = [];
-  const paint = () => { queued = false; agents.hidden = !notes.length; agents.innerHTML = notes.map((n) => `<div>⧉ ${esc(n)}</div>`).join(''); txt.innerHTML = md(out); const c = $('#chat'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = 1e9; };
+  let out = '', queued = false, notes = [], active = false;
+  const paint = () => { queued = false; agents.hidden = !active; agents.innerHTML = notes.map((n) => `<div>⧉ ${esc(n)}</div>`).join(''); txt.innerHTML = md(out); const c = $('#chat'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = 1e9; };
   try {
     if (/image/i.test(modelId)) {
       const g = await generateImage(messages, modelId);
@@ -540,7 +540,8 @@ async function sendMessage(text) {
       if (g.status === 402) throw { status: 402 };
       throw new Error(g.error?.message || errText(g));
     }
-    agentNote = (n) => { notes.push(n); paint(); };
+    // Skill and model labels only show once something extra actually ran (a helper or the advisor).
+    agentNote = (n, activity = false) => { notes.push(n); active ||= activity; paint(); };
     const outcome = await chat((d) => { out += d; if (!queued) { queued = true; requestAnimationFrame(paint); } });
     out = outcome.text || out;
     if (!out.trim() && !imgs.children.length) throw new Error('This model returned an empty reply. Try another model.');
