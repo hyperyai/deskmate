@@ -23,7 +23,8 @@ body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMa
 #chatlist .item small{color:var(--muted);font-size:11px}
 #chatlist .item.cur{background:color-mix(in srgb,var(--text) 11%,transparent)}
 #chatlist .item .del{display:none;border:0;background:none;color:var(--muted);font-size:14px;line-height:1;padding:0 2px}
-#chatlist .item:hover .del{display:block}#chatlist .item:hover small{display:none}
+#chatlist .item:hover .del,#chatlist .del.confirm{display:block}
+#chatlist .del.confirm{color:var(--danger);font-size:11px;font-weight:600}#chatlist .item:hover small{display:none}
 #chatlist .none{padding:6px 8px;color:var(--muted)}
 .pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
 .toolbar.pane-title{height:52px;background:var(--bg);flex:none;display:flex;align-items:center;gap:6px;padding:0 12px}
@@ -171,28 +172,37 @@ import { createHyperyModel, createAgentRuntime, runAgentLoop, orchestrationTools
 function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
   const h = headers instanceof Headers ? Object.fromEntries(headers) : headers;
   const p = desktop.childProcess.spawn('curl', ['-sSNi', '-X', method, String(url), ...Object.entries(h).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), ...(body != null ? ['--data-binary', '@-'] : [])]);
-  signal?.addEventListener?.('abort', () => p.kill());
   const enc = new TextEncoder();
   return new Promise((resolve, reject) => {
-    let head = '', ctrl, started = false;
+    let head = '', ctrl, started = false, aborted = false;
     const stream = new ReadableStream({ start: (c) => { ctrl = c; } });
+    const fail = (err) => { if (started) { try { ctrl.error(err); } catch {} } else reject(err); };
+    // An abort must look like an abort (AbortError), never like a complete reply.
+    signal?.addEventListener?.('abort', () => { aborted = true; p.kill(); fail(new DOMException('Aborted', 'AbortError')); });
     p.stdout.on('data', (chunk) => {
+      if (aborted) return;
       if (started) return ctrl.enqueue(enc.encode(chunk));
       head += chunk;
-      for (let m; !started && (m = head.match(/\r?\n\r?\n/));) {
-        const block = head.slice(0, m.index), status = +block.match(/^HTTP\/[\d.]+ (\d{3})/)?.[1];
-        head = head.slice(m.index + m[0].length);
-        if (status === 100) continue;                       // skip "100 Continue"
-        started = true;
-        const hs = new Headers();
-        for (const l of block.split(/\r?\n/).slice(1)) { const i = l.indexOf(':'); if (i > 0) try { hs.append(l.slice(0, i).trim(), l.slice(i + 1).trim()); } catch {} }
-        resolve(new Response([204, 304].includes(status) ? null : stream, { status, headers: hs }));
-        if (head) ctrl.enqueue(enc.encode(head));
-      }
+      try {
+        while (!started) {
+          const m = head.match(/\r?\n\r?\n/);
+          if (!m) break;
+          const block = head.slice(0, m.index), line = block.split(/\r?\n/)[0];
+          head = head.slice(m.index + m[0].length);
+          const status = Number(line.match(/^HTTP\/[\d.]+ (\d{3})/)?.[1]);
+          if (!status) throw new TypeError(`Bad response from curl: ${line.slice(0, 80)}`);
+          if (status < 200 || / connection established/i.test(line)) continue;   // 1xx and proxy CONNECT preambles
+          started = true;
+          const hs = new Headers();
+          for (const l of block.split(/\r?\n/).slice(1)) { const i = l.indexOf(':'); if (i > 0) try { hs.append(l.slice(0, i).trim(), l.slice(i + 1).trim()); } catch {} }
+          resolve(new Response([204, 304].includes(status) ? null : stream, { status, headers: hs }));
+          if (head) ctrl.enqueue(enc.encode(head));
+        }
+      } catch (err) { aborted = true; p.kill(); reject(err); }
     });
-    p.on('error', reject);
-    p.on('close', () => { if (started) { try { ctrl.close(); } catch {} } else reject(new TypeError('Network request failed')); });
-    if (body != null) p.stdin.write(String(body)).then(() => p.stdin.end());
+    p.on('error', (err) => fail(err));
+    p.on('close', () => { if (aborted) return; if (started) { try { ctrl.close(); } catch {} } else reject(new TypeError('Network request failed')); });
+    if (body != null) p.stdin.write(String(body)).then(() => p.stdin.end()).catch(() => {});
   });
 }
 const hf = (url, init) => (desktop?.childProcess ? curlFetch : fetch)(url, init);
@@ -240,7 +250,7 @@ function drawIcon(S) {
   return c;
 }
 const iconUrl = drawIcon(256).toDataURL('image/png');
-$$('img.logo').forEach((i) => (i.src = iconUrl));
+for (const i of $$('img.logo')) i.src = iconUrl;
 document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: iconUrl }));
 
 // ---------- Desktop shell ----------
@@ -268,10 +278,15 @@ function save(t) {
   session = t ? { access_token: t.access_token, refresh_token: t.refresh_token ?? session?.refresh_token, expires_at: Date.now() + (t.expires_in ?? 3600) * 1000 } : null;
   store.set('deskmate.session', session);
 }
-async function refresh() {
-  const t = session?.refresh_token && await hy('/api/oauth/token', { form: { grant_type: 'refresh_token', refresh_token: session.refresh_token, client_id: CLIENT_ID } });
-  if (!t?.access_token) { save(null); showAuth('Your session expired. Please sign in again.'); throw new Error('signed out'); }
-  save(t);
+// One refresh at a time: parallel callers share it, so a rotating refresh token is only spent once.
+let refreshing = null;
+function refresh() {
+  refreshing ??= (async () => {
+    const t = session?.refresh_token && await hy('/api/oauth/token', { form: { grant_type: 'refresh_token', refresh_token: session.refresh_token, client_id: CLIENT_ID } });
+    if (!t?.access_token) { save(null); showAuth('Your session expired. Please sign in again.'); throw new Error('signed out'); }
+    save(t);
+  })().finally(() => { refreshing = null; });
+  return refreshing;
 }
 async function token() { if (session && session.expires_at - 60_000 < Date.now()) await refresh(); return session?.access_token; }
 async function api(path, o = {}) {
@@ -312,6 +327,9 @@ async function signIn() {
 async function signOut() {
   const rt = session?.refresh_token;
   save(null); teamId = null; store.set('deskmate.team', null); messages = []; showAuth();
+  // Chats belong to this account: clear them so the next person to sign in on this Mac can't read them.
+  for (const k of await kv.keys('chat:').catch(() => [])) await kv.delete(k).catch(() => {});
+  chatId = crypto.randomUUID(); $('#chat').innerHTML = ''; renderSidebar();
   if (rt) hy('/api/oauth/revoke', { form: { token: rt, client_id: CLIENT_ID } }).catch(() => {});
 }
 
@@ -356,7 +374,7 @@ async function loadModels() {
   const list = (r?.data || []).slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
   const want = store.get('deskmate.model') || 'openai/gpt-5.4-mini';
   if (!list.length) list.push({ id: want, name: want });
-  models = new Map(list.map((m) => [`${m.name || m.id}${m.pricing_tier_label ? ' · ' + m.pricing_tier_label : ''}`, m.id]));
+  models = new Map(list.map((m) => [`${m.name || m.id}${m.pricing_tier_label ? ` · ${m.pricing_tier_label}` : ''}`, m.id]));
   pickModel([...models].find(([, id]) => id === want)?.[0] || models.keys().next().value);
 }
 
@@ -389,7 +407,7 @@ async function newChat() { await saveChat(); chatId = crypto.randomUUID(); messa
 function emptyState() {
   $('#chat').innerHTML = `<div class="empty"><img src="${iconUrl}" alt=""><h2>How can I help?</h2><div>Pick a model above and ask anything.</div>
     <div class="chips">${['Explain a concept simply', 'Draft a polite email', 'Review my code', 'Plan my week'].map((t) => `<button type="button">${t}</button>`).join('')}</div></div>`;
-  $$('.chips button').forEach((b) => (b.onclick = () => { $('#input').value = b.textContent + ': '; $('#input').focus(); grow(); }));
+  for (const b of $$('.chips button')) b.onclick = () => { $('#input').value = `${b.textContent}: `; $('#input').focus(); grow(); };
 }
 function bubble(role, html) {
   if ($('#chat .empty')) $('#chat').innerHTML = '';
@@ -440,11 +458,11 @@ max_concurrent: 6
 Plan first: name the parts and what done looks like. Fan out independent parts to helpers in parallel (explorer for facts, planner for structure, reviewer to check the result). Merge what comes back into one clear answer.`,
 ].map(parseOrchestrationSkill).filter(Boolean);
 let orch = null;
-async function runImageTool(c) {
+async function runImageTool(c, show = showImages) {
   let prompt = ''; try { prompt = JSON.parse(c.argsText || '{}').prompt || ''; } catch {}
   const g = await generateImage([{ role: 'user', content: prompt }], IMAGE_MODEL);
   const ok = !g.failed && g.urls.length > 0;
-  if (ok) showImages?.(g.urls);
+  if (ok) show?.(g.urls);
   const why = g.status === 402 ? 'the team is out of credits' : (g.failed ? errText(g) : 'the model returned no image');
   return { id: c.id, name: c.name, argsText: c.argsText, ok, summary: ok ? 'Image shown' : 'Image failed',
     content: ok ? `Generated ${g.urls.length} image(s) and showed them to the user. Prompt: ${prompt}` : `Image generation failed: ${why}` };
@@ -455,11 +473,13 @@ const runtime = createAgentRuntime({
   maxConcurrent: () => orch?.maxConcurrent ?? 2,
   profiles: () => helpers,
   childTools: () => [imageTool],
-  execChildTool: (c) => runImageTool(c),
+  // A helper's images go to the reply that started it (captured when it spawned), even if it finishes later.
+  execChildTool: (c, ctx) => runImageTool(c, helperShow.get(ctx.session.id) ?? showImages),
   childSystemPrompt: (ctx) => ctx.profile.instructions,
-  onEvent: (e) => { if (e.type === 'session') agentNote?.(`${e.profile}: ${e.status}`); },
+  onEvent: (e) => { if (e.type === 'session') { if (!helperShow.has(e.sessionId)) helperShow.set(e.sessionId, showImages); agentNote?.(`${e.profile}: ${e.status}`); } },
 });
 let agentNote = null;
+const helperShow = new Map();
 const SYSTEM = `You are Deskmate, a helpful desktop assistant. Answer directly and briefly.
 You can create images: call generate_image (once per image; call it several times in one turn for several images). Never say you cannot make images.
 For a large multi-part request you may start helper agents (planner, explorer, reviewer) with the task tool; they can also generate images. Most requests need no helpers.
@@ -480,8 +500,9 @@ async function chat(onDelta) {
     hooks: { onTextDelta: onDelta },
     maxRounds: 10,
   });
-  try { return await run(); }
-  catch (e) { if (e?.status !== 401) throw e; await refresh(); return run(); }
+  // Refresh before running instead of retrying the whole loop on 401 (a retry would re-run tools that already ran).
+  if (session && session.expires_at - 5 * 60_000 < Date.now()) await refresh();
+  return run();
 }
 // Image models (id contains "image", e.g. google/gemini-3.1-flash-image) answer through a
 // non-streaming chat completion with modalities: ['image', 'text'] — the same call Nihmbus and
@@ -500,10 +521,11 @@ const imgHtml = (u) => u.startsWith('data:image/') ? `<img src="${esc(u)}" alt="
 async function sendMessage(text) {
   if (busy || !text) return;
   busy = true; $('#send').disabled = true;
-  bubble('user', md(text)); messages.push({ role: 'user', content: text });
+  const sendChat = chatId;                 // the chat this reply belongs to, even if the view changes
+  const userRow = bubble('user', md(text)).parentElement; messages.push({ role: 'user', content: text });
   const el = bubble('assistant', '<div class="agents" hidden></div><div class="txt"><span class="dots"><span></span><span></span><span></span></span></div><div class="imgs"></div>');
   const txt = el.querySelector('.txt'), imgs = el.querySelector('.imgs'), agents = el.querySelector('.agents');
-  showImages = (urls) => { txt.querySelector('.dots')?.remove(); imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join('')); };
+  showImages = (urls) => { txt.querySelector('.dots')?.remove(); imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join('')); if (!busy && chatId === sendChat) saveChat(); };
   let out = '', queued = false, notes = [];
   const paint = () => { queued = false; agents.hidden = !notes.length; agents.innerHTML = notes.map((n) => `<div>⧉ ${esc(n)}</div>`).join(''); txt.innerHTML = md(out); const c = $('#chat'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = 1e9; };
   try {
@@ -512,7 +534,7 @@ async function sendMessage(text) {
       if (!g.failed && (g.urls.length || g.text)) {
         txt.innerHTML = md(g.text); showImages(g.urls);
         messages.push({ role: 'assistant', content: g.text || '[image]' });
-        busy = false; $('#send').disabled = !$('#input').value.trim(); loadWallet(); saveChat(); return;
+        busy = false; $('#send').disabled = !$('#input').value.trim(); loadWallet(); if (chatId === sendChat) saveChat(); return;
       }
       if (!g.failed) throw new Error('This model returned no image or text. Try another model.');
       if (g.status === 402) throw { status: 402 };
@@ -523,9 +545,10 @@ async function sendMessage(text) {
     out = outcome.text || out;
     if (!out.trim() && !imgs.children.length) throw new Error('This model returned an empty reply. Try another model.');
     paint();
-    messages = outcome.messages.slice(1);
+    if (chatId === sendChat) messages = outcome.messages.slice(1);
   } catch (e) {
-    messages.pop(); agentNote = null;
+    if (chatId === sendChat) { messages.pop(); userRow.remove(); }   // keep the screen and the history in step
+    agentNote = null;
     if (e?.message !== 'signed out') {
       el.classList.add('err');
       if (e?.status === 402 || e?.code === 'ai_credits') { el.textContent = `${$('#team').selectedOptions[0]?.textContent || 'This team'} is out of credits. Pick a team with credits in the toolbar.`; $('#nocredits').hidden = false; }
@@ -533,9 +556,9 @@ async function sendMessage(text) {
     }
   }
   busy = false; $('#send').disabled = !$('#input').value.trim();
-  loadWallet(); saveChat();
+  loadWallet(); if (chatId === sendChat) saveChat();
 }
-const grow = () => { const t = $('#input'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; $('#send').disabled = busy || !t.value.trim(); };
+const grow = () => { const t = $('#input'); t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; $('#send').disabled = busy || !t.value.trim(); };
 
 // ---------- Wiring ----------
 $('#signin').onclick = signIn;
@@ -549,7 +572,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') accountMen
 $('#newchat').onclick = () => { if (!busy) newChat(); };
 $('#chatlist').onclick = async (e) => {
   const del = e.target.closest('[data-del]');
-  if (del) { await kv.delete(`chat:${del.dataset.del}`); if (del.dataset.del === chatId) { chatId = crypto.randomUUID(); messages = []; emptyState(); } return renderSidebar(); }
+  if (del) {
+    if (busy && del.dataset.del === chatId) return;
+    // Two clicks to delete: the first turns the × into "Delete?", the second deletes.
+    if (!del.classList.contains('confirm')) { del.classList.add('confirm'); del.textContent = 'Delete?'; return; }
+    await kv.delete(`chat:${del.dataset.del}`);
+    if (del.dataset.del === chatId) { chatId = crypto.randomUUID(); messages = []; emptyState(); }
+    return renderSidebar();
+  }
   const o = e.target.closest('[data-id]'); if (o && !busy && o.dataset.id !== chatId) openChat(o.dataset.id);
 };
 const setSidebar = (show) => { document.documentElement.classList.toggle('sidebar-hidden', !show); store.set('deskmate.sidebar', show); };
@@ -586,7 +616,7 @@ addEventListener('focus', loadWallet);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadWallet(); });
 
 async function boot() {
-  if (!session) return showAuth();
+  if (!session || (desktop && !desktop.childProcess)) return showAuth();   // outside the installed app nothing can load
   $('#auth').hidden = true; $('#main').hidden = false;
   if (!messages.length) emptyState();
   $('#input').focus();

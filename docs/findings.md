@@ -9,7 +9,7 @@ Each item says what happened and what fixed it.
 |---|---|---|
 | 1 | **Install as app needs a current Claude Desktop.** Build 5.1231 (Nov 10) had no install option anywhere; 7.37095 (Nov 24) did. | Update Claude Desktop first. |
 | 2 | **The Code tab's artifact pane can't install.** `desktop.install.state()` reads `unavailable` there and in the browser. | Open the artifact in Claude Desktop's own artifact window and use **Install as app** from its menu. |
-| 3 | **Artifacts can't `fetch()` other sites** (CSP), installed or not. | With the `full-access` desktop permission, send requests through `curl` via `desktop.childProcess.spawn`, wrapped as a drop-in `fetch` that returns a real streamed `Response` (`curlFetch`, ~30 lines). |
+| 3 | **Artifacts can't `fetch()` other sites** (CSP), installed or not. | With the `full-access` desktop permission, send requests through `curl` via `desktop.childProcess.spawn`, wrapped as a drop-in `fetch` that returns a real streamed `Response` (`curlFetch`, ~35 lines). |
 | 4 | **Outside the installed window nothing can load**, so a "Sign in" button there is a dead end. | Detect `desktop` without `childProcess` and show "Install it to sign in" instead. |
 | 5 | **Every published version re-asks for full access**, and the installed app shows "This app has a new version — Reload". | Expected; mention it to users. Updates ship by republishing — no packaging, signing or store. |
 | 6 | **The native drag strip (`dragHeight`) eats every click inside it.** At 52px, nothing in the title bar worked; CSS `app-region: no-drag` doesn't punch holes in it. | `dragHeight: 10`, and mark only empty spacers `app-region: drag`. |

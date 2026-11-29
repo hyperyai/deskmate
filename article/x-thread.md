@@ -25,7 +25,7 @@ No redirects, no localhost server. About 15 lines.
 **4/**
 The catch: artifacts can't fetch() other sites, even when installed.
 
-But an installed app with full access can run processes. A 30-line curlFetch wraps curl as a real streamed Response, and the Hypery SDK runs on it unchanged.
+But an installed app with full access can run processes. A 35-line curlFetch wraps curl as a real streamed Response, and the Hypery SDK runs on it unchanged.
 
 **5/**
 Then the fun part. The Hypery SDK gives you an agent loop with subagents, driven by orchestration skills:

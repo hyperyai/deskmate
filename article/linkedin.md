@@ -10,7 +10,7 @@ Deskmate is a native-feeling AI chat app: sign in with Hypery, pick the team tha
 
 What made it work:
 • A one-page Claude Code skill that teaches Hypery as a backend
-• A 30-line curlFetch, because installed artifacts can't fetch() other sites but can run curl
+• A 35-line curlFetch, because installed artifacts can't fetch() other sites but can run curl
 • The Hypery SDK's agent loop and orchestration skills (Auto: Haiku helpers; Ultra: Sonnet leads, Opus reviews)
 
 Code, the skill and the 22 things we learned: https://github.com/hyperyai/deskmate
