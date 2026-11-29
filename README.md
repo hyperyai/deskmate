@@ -20,7 +20,7 @@ agents with subagents, and credits. **One HTML file, no server, no build step, n
 
 | Path | What it is |
 |---|---|
-| [`app/index.html`](app/index.html) | The whole app (~600 lines). |
+| [`app/index.html`](app/index.html) | The whole app (~730 lines, including CSS and markup). |
 | [`skills/hypery/SKILL.md`](skills/hypery/SKILL.md) | A Claude Code skill that teaches Hypery as a backend. Copy it to `.claude/skills/`. |
 | [`llms.txt`](llms.txt) | The same guide for any other agent. |
 | [`PROMPT.md`](PROMPT.md) | The first prompt that produced v1. |
@@ -49,8 +49,10 @@ Artifacts can't `fetch()` other sites, but an installed app with full access can
 
 ```bash
 node scripts/check.mjs                                   # syntax, curlFetch edge cases, single-flight token refresh
-npx @biomejs/biome@2.2.0 lint scripts/.app.mjs scripts/   # lint (check.mjs writes the extracted app script first)
+npx @biomejs/biome@2.2.0 lint scripts/.app.mjs scripts/check.mjs   # lint (run check.mjs first; it extracts the app script)
 ```
+
+GitHub Actions runs both on every push and pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 The app was also code-reviewed (high effort); the 10 findings, including a token-refresh race, a
 `curlFetch` hang on unexpected curl output and chat history surviving sign-out, are fixed and covered by

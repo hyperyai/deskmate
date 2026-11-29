@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-check:
+    name: Lint and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Checks (syntax, curlFetch edge cases, token refresh)
+        # Also writes scripts/.app.mjs, the app's extracted module script, for the lint step.
+        run: node scripts/check.mjs
+
+      - name: Lint (Biome)
+        run: npx --yes @biomejs/biome@2.2.0 lint scripts/.app.mjs scripts/check.mjs

@@ -1,8 +1,8 @@
 <title>Deskmate</title>
 <style>
-:root{color-scheme:light;--bg:#f5f5f7;--bar:#ececec;--panel:#ffffff;--text:#1d1d1f;--muted:#6e6e73;--line:#d9d9de;--accent:#007aff;--accent-2:#0062cc;--on-accent:#fff;--assist:#ffffff;--code:#f2f2f5;--danger:#d70015;--warn-bg:#fff4e5;--warn:#8a4b00;--shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);--focus:rgba(0,122,255,.35)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1e1e20;--bar:#2a2a2c;--panel:#2c2c2e;--text:#f5f5f7;--muted:#98989d;--line:#3a3a3c;--accent:#0a84ff;--accent-2:#409cff;--on-accent:#fff;--assist:#2c2c2e;--code:#1a1a1c;--danger:#ff453a;--warn-bg:#3a2a12;--warn:#ffd28a;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);--focus:rgba(10,132,255,.45)}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#1e1e20;--bar:#2a2a2c;--panel:#2c2c2e;--text:#f5f5f7;--muted:#98989d;--line:#3a3a3c;--accent:#0a84ff;--accent-2:#409cff;--on-accent:#fff;--assist:#2c2c2e;--code:#1a1a1c;--danger:#ff453a;--warn-bg:#3a2a12;--warn:#ffd28a;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);--focus:rgba(10,132,255,.45)}
+:root{color-scheme:light;--bg:#f5f5f7;--bar:#ececec;--panel:#ffffff;--text:#1d1d1f;--muted:#6e6e73;--line:#d9d9de;--accent:#007aff;--on-accent:#fff;--assist:#ffffff;--code:#f2f2f5;--danger:#d70015;--warn-bg:#fff4e5;--warn:#8a4b00;--shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);--focus:rgba(0,122,255,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1e1e20;--bar:#2a2a2c;--panel:#2c2c2e;--text:#f5f5f7;--muted:#98989d;--line:#3a3a3c;--accent:#0a84ff;--on-accent:#fff;--assist:#2c2c2e;--code:#1a1a1c;--danger:#ff453a;--warn-bg:#3a2a12;--warn:#ffd28a;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);--focus:rgba(10,132,255,.45)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1e1e20;--bar:#2a2a2c;--panel:#2c2c2e;--text:#f5f5f7;--muted:#98989d;--line:#3a3a3c;--accent:#0a84ff;--on-accent:#fff;--assist:#2c2c2e;--code:#1a1a1c;--danger:#ff453a;--warn-bg:#3a2a12;--warn:#ffd28a;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);--focus:rgba(10,132,255,.45)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -24,30 +24,29 @@ body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMa
 #chatlist .item.cur{background:color-mix(in srgb,var(--text) 11%,transparent)}
 #chatlist .item .del{display:none;border:0;background:none;color:var(--muted);font-size:14px;line-height:1;padding:0 2px}
 #chatlist .item:hover .del,#chatlist .del.confirm{display:block}
-#chatlist .del.confirm{color:var(--danger);font-size:11px;font-weight:600}#chatlist .item:hover small{display:none}
+#chatlist .del.confirm{color:var(--danger);font-size:11px;font-weight:600}
+#chatlist .item:hover small{display:none}
 #chatlist .none{padding:6px 8px;color:var(--muted)}
 .pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
-.toolbar.pane-title{height:52px;background:var(--bg);flex:none;display:flex;align-items:center;gap:6px;padding:0 12px}
+.pane-title{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
 .pane-title h1{margin:0 6px 0 2px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
 .sidebar-hidden #sidebar{display:none}
-.native.sidebar-hidden .toolbar.pane-title{padding-left:84px}
+.native.sidebar-hidden .pane-title{padding-left:84px}
 #app{display:flex;flex-direction:column;height:100vh}
 .titlebar{height:36px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;background:var(--bar);font-weight:600;color:var(--muted);user-select:none;-webkit-app-region:drag;app-region:drag}
 .titlebar .right{position:absolute;right:10px;top:6px;-webkit-app-region:no-drag;app-region:no-drag}
 section{flex:1;min-height:0;display:flex;flex-direction:column}
 [hidden]{display:none!important}
-.toolbar{height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line)}
 .spacer{flex:1}
 button,select,textarea{font:inherit;color:inherit}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;height:24px;cursor:default;box-shadow:0 1px 1px rgba(0,0,0,.04)}
 .btn:active{filter:brightness(.95)}
 .btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent);height:32px;padding:0 18px;font-weight:500;border-radius:8px}
 .btn.primary:disabled{opacity:.5}
-.btn:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .icon{width:28px;height:24px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
 .icon:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
 #model{width:300px;max-width:40vw;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 8px}
-#model:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .combo{position:relative}
 .menu{position:absolute;top:calc(100% + 4px);left:0;width:380px;max-width:80vw;max-height:360px;overflow-y:auto;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:4px}
 .menu .opt{display:flex;flex-direction:column;padding:5px 8px;border-radius:5px;cursor:default}
@@ -58,8 +57,6 @@ select{height:24px;border:1px solid var(--line);border-radius:6px;background:var
 .credits{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 10px;border-radius:999px;background:color-mix(in srgb,var(--text) 6%,transparent);font-variant-numeric:tabular-nums}
 .credits.low #bal{color:var(--danger)}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-.credits a{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:1px 9px;font-weight:500}
-.credits a:hover{text-decoration:none;background:var(--accent-2)}
 .acct{display:flex;align-items:center;gap:6px;max-width:200px;border:0;background:none;padding:2px 6px;border-radius:6px}
 .acct:hover,.acct[aria-expanded="true"]{background:color-mix(in srgb,var(--text) 8%,transparent)}
 .acct #uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -103,7 +100,7 @@ textarea{flex:1;border:0;outline:0!important;background:none;resize:none;max-hei
 .spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:6px;animation:r .8s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
 .error{color:var(--danger)}
-@media (max-width:640px){.user{display:none}select{max-width:140px}}
+@media (max-width:640px){.acct #uname{display:none}select{max-width:140px}}
 </style>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 
@@ -114,7 +111,7 @@ textarea{flex:1;border:0;outline:0!important;background:none;resize:none;max-hei
     <div class="card">
       <img class="logo" alt="">
       <h1>Welcome to Deskmate</h1>
-      <div id="auth-start"><p>Chat with 200+ AI models. Sign in with your Hypery account to begin.</p></div>
+      <div id="auth-start"><p>Chat with about 1,000 AI models. Sign in with your Hypery account to begin.</p></div>
       <div id="auth-code" hidden>
         <p>Enter this code on Hypery to sign in:</p>
         <div class="code" id="usercode"></div>
@@ -134,7 +131,7 @@ textarea{flex:1;border:0;outline:0!important;background:none;resize:none;max-hei
       <nav id="chatlist"></nav>
     </aside>
     <div class="pane">
-    <nav class="toolbar pane-title">
+    <nav class="pane-title">
       <button id="togglesidebar" class="icon" title="Show or hide the sidebar" aria-label="Toggle sidebar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 3v10"/></svg></button>
       <h1 id="chattitle">New chat</h1>
       <span class="combo"><input id="model" placeholder="Loading models…" title="Model — type to search" aria-label="Model" role="combobox" aria-controls="models" aria-expanded="false" autocomplete="off" spellcheck="false"><div id="models" class="menu" role="listbox" hidden></div></span>
@@ -160,18 +157,90 @@ textarea{flex:1;border:0;outline:0!important;background:none;resize:none;max-hei
 </div>
 
 <script type="module">
-const CLIENT_ID = 'app_1795914477627_6aj39t1l6', SCOPE = 'read ai:chat ai:models billing:read';
-const HY = 'https://hypery.ai';
-// Hypery SDK: model call, agent loop and subagents (https://github.com/hyperyai/hypery-sdk/blob/main/docs/AGENTS.md).
-import { createHyperyModel, createAgentRuntime, runAgentLoop, orchestrationTools, execOrchestrationTool, isAgentModelError, BUILTIN_PROFILES, ORCHESTRATOR_GUIDANCE,
-  parseOrchestrationSkill, chooseOrchestrationSkill, createOrchestration, indexedDbStore }
+// Deskmate: a Claude "Install as app" desktop app with Hypery as its whole backend.
+// Sections: setup · transport (curlFetch) · auth · teams, wallet, models · chat history · agents · sending · wiring.
+import { createHyperyModel, createAgentRuntime, runAgentLoop, orchestrationTools, execOrchestrationTool, BUILTIN_PROFILES,
+  ORCHESTRATOR_GUIDANCE, parseOrchestrationSkill, chooseOrchestrationSkill, createOrchestration, indexedDbStore,
+  agentModelError, streamErrorMessage, HYPERY_TEAM_HEADER }
   from 'https://cdn.jsdelivr.net/npm/@hyperyai/sdk@3.2.2/dist/agents/index.js/+esm';
 
+const CLIENT_ID = 'app_1795914477627_6aj39t1l6', SCOPE = 'read ai:chat ai:models billing:read';
+const HY = 'https://hypery.ai';
+const DEFAULT_MODEL = 'openai/gpt-5.4-mini', IMAGE_MODEL = 'google/gemini-3.1-flash-image';
+const REFRESH_MARGIN = 5 * 60_000;   // refresh a token this long before it expires
+
+// ---------- Setup ----------
+const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = (s) => s.split('```').map((p, i) => i % 2
+  ? `<pre><code>${esc(p.replace(/^[\w+-]*\n/, ''))}</code></pre>`
+  : esc(p).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')).join('');
+// Error text for a Hypery JSON body, OAuth's error_description included.
+const errorText = (r, fallback = 'Something went wrong.') => r?.error_description || streamErrorMessage(r, fallback);
+const outOfCredits = (e) => e?.status === 402 || e?.code === 'ai_credits';
+const scrollChat = (onlyNearBottom = false) => {
+  const c = $('#chat');
+  if (!onlyNearBottom || c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = c.scrollHeight;
+};
+const popup = (menuEl, trigger, open) => { menuEl.hidden = !open; trigger.setAttribute('aria-expanded', String(open)); };
+
+function drawIcon(S) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), u = S / 1024, sq = () => { x.beginPath(); x.roundRect(100 * u, 100 * u, 824 * u, 824 * u, 185 * u); };
+  x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 30 * u; x.shadowOffsetY = 12 * u; sq();
+  let g = x.createLinearGradient(0, 100 * u, 0, 924 * u);
+  g.addColorStop(0, '#64d2ff'); g.addColorStop(.45, '#0a84ff'); g.addColorStop(1, '#3a37b8');
+  x.fillStyle = g; x.fill(); x.restore();
+  x.save(); sq(); x.clip();
+  g = x.createRadialGradient(512 * u, 60 * u, 0, 512 * u, 60 * u, 760 * u);
+  g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S); x.restore();
+  x.save(); x.shadowColor = 'rgba(10,10,60,.3)'; x.shadowBlur = 28 * u; x.shadowOffsetY = 12 * u;
+  x.beginPath(); x.roundRect(240 * u, 270 * u, 544 * u, 390 * u, 160 * u);
+  x.moveTo(330 * u, 600 * u); x.lineTo(285 * u, 770 * u); x.lineTo(480 * u, 650 * u); x.closePath();
+  g = x.createLinearGradient(0, 270 * u, 0, 770 * u); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e4ecff');
+  x.fillStyle = g; x.fill(); x.restore();
+  g = x.createLinearGradient(380 * u, 0, 644 * u, 0); g.addColorStop(0, '#0a84ff'); g.addColorStop(1, '#5e5ce6');
+  x.fillStyle = g;
+  for (const dx of [-118, 0, 118]) { x.beginPath(); x.arc((512 + dx) * u, 465 * u, 40 * u, 0, Math.PI * 2); x.fill(); }
+  return c;
+}
+const iconUrl = drawIcon(256).toDataURL('image/png');
+for (const i of $$('img.logo')) i.src = iconUrl;
+document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: iconUrl }));
+
+let desktop = null;
+try { desktop = await claude?.use?.('desktop'); } catch {}
+const installed = !!desktop?.childProcess;
+if (installed) {
+  document.documentElement.classList.add('native');
+  try { await desktop.window?.setOptions({ titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 19 }, dragHeight: 10, vibrancy: 'sidebar', width: 1040, height: 720 }); } catch {}
+  try { await desktop.app?.dock?.setIcon(iconUrl); } catch {}
+} else if (desktop) {
+  // In a Claude artifact view but not installed: the sandbox blocks network calls, so ask to install.
+  $('#auth-start').innerHTML = '<p>Deskmate runs as a desktop app. Install it to sign in and chat.</p>';
+  $('#signin').style.display = 'none';
+  try {
+    if (await desktop.install.state() === 'available') {
+      $('#install').hidden = false;
+      $('#install').onclick = () => desktop.install.request().catch(() => {});
+    } else $('#auth-start').innerHTML += '<p>Open it in the Claude desktop app, then choose <b>Install as app</b> from its menu.</p>';
+  } catch {}
+}
+
+// ---------- Transport ----------
 // An installed artifact app can't fetch() other sites, but it can run curl. curlFetch is a drop-in fetch
 // that returns a real, streamed Response, so the SDK (and our own calls) work unchanged.
 function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
   const h = headers instanceof Headers ? Object.fromEntries(headers) : headers;
-  const p = desktop.childProcess.spawn('curl', ['-sSNi', '-X', method, String(url), ...Object.entries(h).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), ...(body != null ? ['--data-binary', '@-'] : [])]);
+  const args = ['-sSNi', '-X', method, String(url)];
+  for (const [k, v] of Object.entries(h)) args.push('-H', `${k}: ${v}`);
+  if (body != null) args.push('--data-binary', '@-');
+  const p = desktop.childProcess.spawn('curl', args);
   const enc = new TextEncoder();
   return new Promise((resolve, reject) => {
     let head = '', ctrl, started = false, aborted = false;
@@ -205,75 +274,34 @@ function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
     if (body != null) p.stdin.write(String(body)).then(() => p.stdin.end()).catch(() => {});
   });
 }
-const hf = (url, init) => (desktop?.childProcess ? curlFetch : fetch)(url, init);
+const hf = (url, init) => (installed ? curlFetch : fetch)(url, init);
 
-// JSON helper for the REST calls (sign-in, teams, wallet, models): parsed body plus `status`.
-async function hy(path, { token, team, json, form, method } = {}) {
+// fetch with the signed-in user's token. A 401 means nothing ran, so refresh once and resend.
+// Used for our own calls and handed to the SDK, so there is one auth policy.
+async function authFetch(url, init = {}) {
+  const send = async () => {
+    const headers = Object.fromEntries(new Headers(init.headers ?? {}));
+    headers.authorization = `Bearer ${await token()}`;
+    return hf(url, { ...init, headers });
+  };
+  const r = await send();
+  if (r.status !== 401) return r;
+  await refresh();
+  return send();
+}
+
+// JSON helper: the parsed body plus `status`. `auth` sends the token and the selected team.
+async function hy(path, { auth = false, json, form, method } = {}) {
   const body = json ? JSON.stringify(json) : form ? new URLSearchParams(form).toString() : undefined;
-  const headers = { ...(token && { Authorization: `Bearer ${token}` }), ...(team && { 'x-hypery-active-organization-id': team }), ...(body && { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }) };
-  const r = await hf(HY + path, { method: method || (body ? 'POST' : 'GET'), headers, body });
+  const headers = { ...(auth && teamId && { [HYPERY_TEAM_HEADER]: teamId }), ...(body && { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }) };
+  const r = await (auth ? authFetch : hf)(HY + path, { method: method || (body ? 'POST' : 'GET'), headers, body });
   const text = await r.text();
   try { return { status: r.status, ...JSON.parse(text) }; } catch { return { status: r.status, error: text }; }
 }
+const api = (path, o = {}) => hy(path, { ...o, auth: true });
 
-const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
-const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-};
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const md = (s) => s.split('```').map((p, i) => i % 2
-  ? `<pre><code>${esc(p.replace(/^[\w+-]*\n/, ''))}</code></pre>`
-  : esc(p).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')).join('');
-const errText = (r) => { const e = r?.error; return typeof e === 'string' ? e : e?.message || r?.message || JSON.stringify(e ?? r); };
-
-// ---------- Dock icon ----------
-function drawIcon(S) {
-  const c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d'), u = S / 1024, sq = () => { x.beginPath(); x.roundRect(100 * u, 100 * u, 824 * u, 824 * u, 185 * u); };
-  x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 30 * u; x.shadowOffsetY = 12 * u; sq();
-  let g = x.createLinearGradient(0, 100 * u, 0, 924 * u);
-  g.addColorStop(0, '#64d2ff'); g.addColorStop(.45, '#0a84ff'); g.addColorStop(1, '#3a37b8');
-  x.fillStyle = g; x.fill(); x.restore();
-  x.save(); sq(); x.clip();
-  g = x.createRadialGradient(512 * u, 60 * u, 0, 512 * u, 60 * u, 760 * u);
-  g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, S, S); x.restore();
-  x.save(); x.shadowColor = 'rgba(10,10,60,.3)'; x.shadowBlur = 28 * u; x.shadowOffsetY = 12 * u;
-  x.beginPath(); x.roundRect(240 * u, 270 * u, 544 * u, 390 * u, 160 * u);
-  x.moveTo(330 * u, 600 * u); x.lineTo(285 * u, 770 * u); x.lineTo(480 * u, 650 * u); x.closePath();
-  g = x.createLinearGradient(0, 270 * u, 0, 770 * u); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e4ecff');
-  x.fillStyle = g; x.fill(); x.restore();
-  g = x.createLinearGradient(380 * u, 0, 644 * u, 0); g.addColorStop(0, '#0a84ff'); g.addColorStop(1, '#5e5ce6');
-  x.fillStyle = g;
-  for (const dx of [-118, 0, 118]) { x.beginPath(); x.arc((512 + dx) * u, 465 * u, 40 * u, 0, Math.PI * 2); x.fill(); }
-  return c;
-}
-const iconUrl = drawIcon(256).toDataURL('image/png');
-for (const i of $$('img.logo')) i.src = iconUrl;
-document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: iconUrl }));
-
-// ---------- Desktop shell ----------
-let desktop = null;
-try { desktop = await claude?.use?.('desktop'); } catch {}
-if (desktop?.childProcess) {
-  document.documentElement.classList.add('native');
-  try { await desktop.window?.setOptions({ titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 19 }, dragHeight: 10, vibrancy: 'sidebar', width: 1040, height: 720 }); } catch {}
-  try { await desktop.app?.dock?.setIcon(iconUrl); } catch {}
-} else if (desktop) {
-  // Inside a Claude artifact view but not installed: the sandbox blocks network calls, so ask to install.
-  $('#auth-start').innerHTML = '<p>Deskmate runs as a desktop app. Install it to sign in and chat.</p>';
-  $('#signin').style.display = 'none';
-  try {
-    if (await desktop.install.state() === 'available') {
-      $('#install').hidden = false;
-      $('#install').onclick = async () => { try { await desktop.install.request(); } catch {} };
-    } else $('#auth-start').innerHTML += '<p>Open it in the Claude desktop app, then choose <b>Install as app</b> from its menu.</p>';
-  } catch {}
-}
-
-// ---------- Session ----------
-let session = store.get('deskmate.session'), teamId = store.get('deskmate.team'), messages = [], busy = false, signinRun = 0;
+// ---------- Auth ----------
+let session = store.get('deskmate.session'), teamId = store.get('deskmate.team'), busy = false, signinRun = 0;
 function save(t) {
   session = t ? { access_token: t.access_token, refresh_token: t.refresh_token ?? session?.refresh_token, expires_at: Date.now() + (t.expires_in ?? 3600) * 1000 } : null;
   store.set('deskmate.session', session);
@@ -283,17 +311,12 @@ let refreshing = null;
 function refresh() {
   refreshing ??= (async () => {
     const t = session?.refresh_token && await hy('/api/oauth/token', { form: { grant_type: 'refresh_token', refresh_token: session.refresh_token, client_id: CLIENT_ID } });
-    if (!t?.access_token) { save(null); showAuth('Your session expired. Please sign in again.'); throw new Error('signed out'); }
+    if (!t?.access_token) { save(null); showAuth('Your session expired. Please sign in again.'); throw Object.assign(new Error('Signed out'), { signedOut: true }); }
     save(t);
   })().finally(() => { refreshing = null; });
   return refreshing;
 }
-async function token() { if (session && session.expires_at - 60_000 < Date.now()) await refresh(); return session?.access_token; }
-async function api(path, o = {}) {
-  let r = await hy(path, { team: teamId, ...o, token: await token() });
-  if (r.status === 401) { await refresh(); r = await hy(path, { team: teamId, ...o, token: session.access_token }); }
-  return r;
-}
+async function token() { if (session && session.expires_at - REFRESH_MARGIN < Date.now()) await refresh(); return session?.access_token; }
 
 function showAuth(err) {
   signinRun++;
@@ -307,7 +330,7 @@ async function signIn() {
   $('#signin').disabled = true; $('#auth-err').hidden = true;
   try {
     const start = await hy('/api/oauth/device_authorization', { form: { client_id: CLIENT_ID, scope: SCOPE } });
-    if (!start.device_code) throw new Error(start.error_description || errText(start) || 'Could not start sign-in.');
+    if (!start.device_code) throw new Error(errorText(start, 'Could not start sign-in.'));
     $('#usercode').textContent = start.user_code;
     $('#verify').href = start.verification_uri_complete || start.verification_uri;
     $('#auth-start').hidden = true; $('#auth-code').hidden = false; $('#signin').hidden = true; $('#cancel').hidden = false;
@@ -319,21 +342,24 @@ async function signIn() {
       if (run !== signinRun) return;
       if (t.access_token) { save(t); break; }
       if (t.error === 'slow_down') interval += 5;
-      else if (t.error !== 'authorization_pending') throw new Error(t.error === 'access_denied' ? 'Sign-in was declined.' : t.error === 'expired_token' ? 'That code expired. Please try again.' : errText(t));
+      else if (t.error !== 'authorization_pending') {
+        throw new Error({ access_denied: 'Sign-in was declined.', expired_token: 'That code expired. Please try again.' }[t.error] ?? errorText(t));
+      }
     }
     boot();
   } catch (e) { if (run === signinRun) showAuth(e.message); }
 }
 async function signOut() {
   const rt = session?.refresh_token;
-  save(null); teamId = null; store.set('deskmate.team', null); messages = []; showAuth();
-  // Chats belong to this account: clear them so the next person to sign in on this Mac can't read them.
-  for (const k of await kv.keys('chat:').catch(() => [])) await kv.delete(k).catch(() => {});
-  chatId = crypto.randomUUID(); $('#chat').innerHTML = ''; renderSidebar();
+  save(null); teamId = null; store.set('deskmate.team', null); showAuth();
   if (rt) hy('/api/oauth/revoke', { form: { token: rt, client_id: CLIENT_ID } }).catch(() => {});
+  // Chats belong to this account: clear them so the next person to sign in on this Mac can't read them.
+  await Promise.all([...(await kv.keys('chat:').catch(() => [])), 'chats:index'].map((k) => kv.delete(k).catch(() => {})));
+  chatIndex = [];
+  resetChat();
 }
 
-// ---------- Data ----------
+// ---------- Teams, wallet, models ----------
 async function loadProfile() {
   const me = await api('/api/user/me');
   const name = me?.name || me?.email || 'Signed in';
@@ -341,94 +367,133 @@ async function loadProfile() {
   if (me?.slug) $('#openhypery').href = `${HY}/settings/${encodeURIComponent(me.slug)}/dashboard`;
   $('#avatar').textContent = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 }
-async function loadWallet() {
-  if (!session) return;
+async function loadTeams() {
+  const r = await api('/api/auth/list_memberships');
+  const teams = (r?.memberships || []).map((m) => m.team);
+  if (!teams.length) { $('#team').hidden = true; return; }
+  $('#team').innerHTML = teams.map((t) => `<option value="${esc(t.id)}">${esc(t.isPersonal ? 'Personal' : t.name)}</option>`).join('');
+  if (!teams.some((t) => t.id === teamId)) teamId = (teams.find((t) => t.isPersonal) || teams[0]).id;
+  $('#team').value = teamId; store.set('deskmate.team', teamId);
+}
+const teamName = () => $('#team').selectedOptions[0]?.textContent || 'This team';
+// The wallet is read at most every 30 s unless forced (after a reply, on a team change).
+let walletAt = 0;
+async function loadWallet(force = false) {
+  if (!session || (!force && Date.now() - walletAt < 30_000)) return;
+  walletAt = Date.now();
+  const forTeam = teamId;
   const w = await api('/api/wallet/state').catch(() => null);
-  if (!w?.balance) { $('#credits').hidden = true; return; }
+  if (teamId !== forTeam) return;   // the team changed while this was in flight
+  // Teams in vag_passthrough mode pay per use on their card and always read 0: show no balance for them.
+  $('#credits').hidden = !w?.balance || w.mode === 'vag_passthrough';
+  if (!w?.balance) return;
   const bal = w.balance.current ?? 0;
-  // vag_passthrough teams pay per use on their card and their balance always reads 0: show nothing for them.
-  $('#credits').hidden = w.mode === 'vag_passthrough';
   $('#bal').textContent = `${Math.floor(bal).toLocaleString()} credits`;
   $('#bal').title = `$${(bal / 100).toFixed(2)}`;
   $('#credits').classList.toggle('low', !!w.lowBalance?.isLow);
   if (bal > 0) $('#nocredits').hidden = true;
 }
-async function loadTeams() {
-  const r = await api('/api/auth/list_memberships');
-  const teams = (r?.memberships || []).map((m) => m.team);
-  if (!teams.length) { $('#team').hidden = true; return; }
-  const sel = $('#team');
-  sel.innerHTML = teams.map((t) => `<option value="${esc(t.id)}">${esc(t.isPersonal ? 'Personal' : t.name)}</option>`).join('');
-  if (!teams.some((t) => t.id === teamId)) teamId = (teams.find((t) => t.isPersonal) || teams[0]).id;
-  sel.value = teamId; store.set('deskmate.team', teamId);
-}
-// Model combobox: <input list> filters ~1,000 models as you type; the label maps back to the model id.
-let models = new Map(), modelId = null;
+
+let models = [], modelId = null;   // [{ label, id, key }]; key is the lowercase search text
+const labelOf = (id) => models.find((m) => m.id === id)?.label;
 function pickModel(label) {
-  const input = $('#model');
-  if (models.has(label)) { modelId = models.get(label); input.value = label; input.title = modelId; store.set('deskmate.model', modelId); }
-  else input.value = [...models].find(([, id]) => id === modelId)?.[0] || '';
+  const m = models.find((x) => x.label === label);
+  if (m) { modelId = m.id; store.set('deskmate.model', modelId); }
+  $('#model').value = labelOf(modelId) ?? '';
+  $('#model').title = modelId ?? '';
 }
 async function loadModels() {
-  const r = await hy('/api/v1/models?category=chat&limit=1000').catch(() => null);
-  const list = (r?.data || []).slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
-  const want = store.get('deskmate.model') || 'openai/gpt-5.4-mini';
+  const r = await hy('/api/v1/models?category=chat&limit=1000').catch(() => null);   // the default page is only 20
+  const want = store.get('deskmate.model') || DEFAULT_MODEL;
+  const list = (r?.data ?? []).sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
   if (!list.length) list.push({ id: want, name: want });
-  models = new Map(list.map((m) => [`${m.name || m.id}${m.pricing_tier_label ? ` · ${m.pricing_tier_label}` : ''}`, m.id]));
-  pickModel([...models].find(([, id]) => id === want)?.[0] || models.keys().next().value);
+  models = list.map((m) => {
+    const label = `${m.name || m.id}${m.pricing_tier_label ? ` · ${m.pricing_tier_label}` : ''}`;
+    return { label, id: m.id, key: `${label} ${m.id}`.toLowerCase() };
+  });
+  pickModel(labelOf(want) ?? models[0].label);
+  grow();
 }
+// Model combobox: our own filtered list (native <datalist> popups don't show in the installed app window).
+function menu(q) {
+  const t = q.trim().toLowerCase();
+  // No query: current model first and highlighted, so Enter (or Tab away) keeps it.
+  const hits = (t ? models.filter((m) => m.key.includes(t)) : [...models.filter((m) => m.id === modelId), ...models.filter((m) => m.id !== modelId)]).slice(0, 80);
+  $('#models').innerHTML = hits.map((m, i) => `<div class="opt${i ? '' : ' on'}" role="option" data-l="${esc(m.label)}">${esc(m.label)}<small>${esc(m.id)}</small></div>`).join('') || '<div class="none">No models match</div>';
+  popup($('#models'), $('#model'), true);
+}
+function closeMenu(label) { popup($('#models'), $('#model'), false); pickModel(label ?? ''); }
 
-// ---------- Chat ----------
-// ---------- Chat history (the SDK's indexedDbStore: one record per chat) ----------
+// ---------- Chat history ----------
+// One record per chat (the SDK's indexedDbStore) plus a small index of { id, title, updated } for the sidebar.
 const kv = indexedDbStore('deskmate');
-let chatId = crypto.randomUUID();
-async function saveChat() {
-  if (!messages.some((m) => m.role === 'user')) return;
-  const first = messages.find((m) => m.role === 'user');
-  await kv.set(`chat:${chatId}`, { id: chatId, title: String(first.content).slice(0, 60), updated: Date.now(), messages, html: $('#chat').innerHTML }).catch(() => {});
-  renderSidebar();
+let chatId = crypto.randomUUID(), messages = [], dirty = false, chatIndex = null;
+async function loadIndex() {
+  if (!chatIndex) {
+    chatIndex = await kv.get('chats:index').catch(() => null);
+    if (!chatIndex) {   // older data: build the index once from the records
+      const keys = await kv.keys('chat:').catch(() => []);
+      chatIndex = (await Promise.all(keys.map((k) => kv.get(k)))).filter(Boolean).map(({ id, title, updated }) => ({ id, title, updated }));
+      kv.set('chats:index', chatIndex).catch(() => {});
+    }
+  }
+  return chatIndex.sort((a, b) => b.updated - a.updated);
 }
-async function listChats() {
-  const keys = await kv.keys('chat:').catch(() => []);
-  return (await Promise.all(keys.map((k) => kv.get(k)))).filter(Boolean).sort((a, b) => b.updated - a.updated);
+async function setIndex(next) { chatIndex = next; await kv.set('chats:index', next).catch(() => {}); renderSidebar(); }
+// Saves the open chat when it changed. `id` is the chat a reply belongs to: no-op if the user moved on.
+async function saveChat(id = chatId) {
+  if (id !== chatId || !dirty) return;
+  const first = messages.find((m) => m.role === 'user');
+  if (!first) return;
+  dirty = false;
+  const entry = { id, title: String(first.content).slice(0, 60), updated: Date.now() };
+  await kv.set(`chat:${id}`, { ...entry, messages, html: $('#chat').innerHTML }).catch(() => {});
+  await setIndex([entry, ...(await loadIndex()).filter((c) => c.id !== id)]);
+}
+async function deleteChat(id) {
+  await kv.delete(`chat:${id}`).catch(() => {});
+  await setIndex((await loadIndex()).filter((c) => c.id !== id));
+  if (id === chatId) resetChat();
 }
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
 async function renderSidebar() {
-  const list = await listChats();
-  $('#chatlist').innerHTML = list.map((c) => `<div class="item${c.id === chatId ? ' cur' : ''}" data-id="${esc(c.id)}" title="${esc(c.title)}"><span>${esc(c.title)}</span><small>${ago(c.updated)}</small><button class="del" data-del="${esc(c.id)}" title="Delete chat" aria-label="Delete chat">×</button></div>`).join('') || '<div class="none">No chats yet</div>';
+  const list = await loadIndex();
+  $('#chatlist').innerHTML = list.map((c) => `
+    <div class="item${c.id === chatId ? ' cur' : ''}" data-id="${esc(c.id)}" title="${esc(c.title)}">
+      <span>${esc(c.title)}</span><small>${ago(c.updated)}</small>
+      <button class="del" data-del="${esc(c.id)}" title="Delete chat" aria-label="Delete chat">×</button>
+    </div>`).join('') || '<div class="none">No chats yet</div>';
   $('#chattitle').textContent = list.find((c) => c.id === chatId)?.title || 'New chat';
 }
 async function openChat(id) {
-  const c = await kv.get(`chat:${id}`); if (!c) return;
-  chatId = c.id; messages = c.messages; $('#chat').innerHTML = c.html; $('#chat').scrollTop = 1e9; renderSidebar(); $('#input').focus();
+  const c = await kv.get(`chat:${id}`);
+  if (!c) return;
+  chatId = c.id; messages = c.messages; dirty = false;
+  $('#chat').innerHTML = c.html; scrollChat(); renderSidebar(); $('#input').focus();
 }
-async function newChat() { await saveChat(); chatId = crypto.randomUUID(); messages = []; emptyState(); renderSidebar(); $('#input').focus(); }
+function resetChat() { chatId = crypto.randomUUID(); messages = []; dirty = false; emptyState(); renderSidebar(); }
+async function newChat() { await saveChat(); resetChat(); $('#input').focus(); }
 
 function emptyState() {
+  const chips = ['Explain a concept simply', 'Draft a polite email', 'Review my code', 'Plan my week'];
   $('#chat').innerHTML = `<div class="empty"><img src="${iconUrl}" alt=""><h2>How can I help?</h2><div>Pick a model above and ask anything.</div>
-    <div class="chips">${['Explain a concept simply', 'Draft a polite email', 'Review my code', 'Plan my week'].map((t) => `<button type="button">${t}</button>`).join('')}</div></div>`;
+    <div class="chips">${chips.map((t) => `<button type="button">${t}</button>`).join('')}</div></div>`;
   for (const b of $$('.chips button')) b.onclick = () => { $('#input').value = `${b.textContent}: `; $('#input').focus(); grow(); };
 }
 function bubble(role, html) {
-  if ($('#chat .empty')) $('#chat').innerHTML = '';
+  $('#chat .empty')?.remove();
   const row = Object.assign(document.createElement('div'), { className: `row ${role}` });
   row.innerHTML = `<div class="msg">${html}</div>`;
-  $('#chat').append(row); $('#chat').scrollTop = 1e9;
-  return row.firstChild;
+  $('#chat').append(row); scrollChat();
+  return row;
 }
-// ---------- Agents (Hypery SDK) ----------
-const callModel = createHyperyModel({ fetch: hf, gatewayUrl: HY, token: () => token(), team: () => teamId, model: () => modelId });
-const helpers = BUILTIN_PROFILES.filter((p) => p.readOnly);   // planner, explorer, reviewer
-// generate_image: the agent's (and its helpers') way to make pictures, whatever chat model is picked —
-// the PopCraft/Nihmbus pattern. It draws with an image model and shows the result in the current reply.
-const IMAGE_MODEL = 'google/gemini-3.1-flash-image';
-const imageTool = { readOnly: true, spec: { type: 'function', function: { name: 'generate_image',
-  description: 'Create one image from a detailed prompt and show it to the user. For several images, call it several times in the same turn (they run in parallel).',
-  parameters: { type: 'object', properties: { prompt: { type: 'string', description: 'What the image shows, in detail' } }, required: ['prompt'] } } } };
-let showImages = null;
 
-// Orchestration skills (SDK docs §8; same format as Nihmbus's lib/agent/orchestration-skills/*.md).
-// A skill picks the model for each role; the SDK picks the skill per request for the chosen mode.
+// ---------- Agents (Hypery SDK) ----------
+// Docs: https://github.com/hyperyai/hypery-sdk/blob/main/docs/AGENTS.md
+const callModel = createHyperyModel({ fetch: authFetch, gatewayUrl: HY, token: () => token(), team: () => teamId, model: () => modelId });
+const helpers = BUILTIN_PROFILES.filter((p) => p.readOnly);   // planner, explorer, reviewer
+// Orchestration skills (same format as Nihmbus's lib/agent/orchestration-skills/*.md): a skill picks the
+// model per role; the SDK picks the skill for the chosen mode (one per mode here, so no model call).
 const SKILLS = [`---
 name: auto-light
 kind: orchestration
@@ -457,143 +522,180 @@ max_concurrent: 6
 ---
 Plan first: name the parts and what done looks like. Fan out independent parts to helpers in parallel (explorer for facts, planner for structure, reviewer to check the result). Merge what comes back into one clear answer.`,
 ].map(parseOrchestrationSkill).filter(Boolean);
-let orch = null;
-async function runImageTool(c, show = showImages) {
-  let prompt = ''; try { prompt = JSON.parse(c.argsText || '{}').prompt || ''; } catch {}
-  const g = await generateImage([{ role: 'user', content: prompt }], IMAGE_MODEL);
-  const ok = !g.failed && g.urls.length > 0;
-  if (ok) show?.(g.urls);
-  const why = g.status === 402 ? 'the team is out of credits' : (g.failed ? errText(g) : 'the model returned no image');
-  return { id: c.id, name: c.name, argsText: c.argsText, ok, summary: ok ? 'Image shown' : 'Image failed',
-    content: ok ? `Generated ${g.urls.length} image(s) and showed them to the user. Prompt: ${prompt}` : `Image generation failed: ${why}` };
-}
-const runtime = createAgentRuntime({
-  callModel,
-  childModel: (ctx) => orch?.childModel(ctx.profile.model) ?? null,   // the skill's swarm/lead model per helper
-  maxConcurrent: () => orch?.maxConcurrent ?? 2,
-  profiles: () => helpers,
-  childTools: () => [imageTool],
-  // A helper's images go to the reply that started it (captured when it spawned), even if it finishes later.
-  execChildTool: (c, ctx) => runImageTool(c, helperShow.get(ctx.session.id) ?? showImages),
-  childSystemPrompt: (ctx) => ctx.profile.instructions,
-  onEvent: (e) => { if (e.type === 'session') { if (!helperShow.has(e.sessionId)) helperShow.set(e.sessionId, showImages); agentNote?.(`${e.profile}: ${e.status}`, true); } },
-});
-let agentNote = null;
-const helperShow = new Map();
 const SYSTEM = `You are Deskmate, a helpful desktop assistant. Answer directly and briefly.
 You can create images: call generate_image (once per image; call it several times in one turn for several images). Never say you cannot make images.
 For a large multi-part request you may start helper agents (planner, explorer, reviewer) with the task tool; they can also generate images. Most requests need no helpers.
 
 ${ORCHESTRATOR_GUIDANCE}`;
-async function chat(onDelta) {
-  const mode = $('#mode').value, task = String(messages.at(-1)?.content ?? '');
-  const skill = mode === 'off' ? null : await chooseOrchestrationSkill(callModel, SKILLS, task, mode).catch(() => null);
-  orch = createOrchestration(callModel, { mode, skill, onEvent: (e) => { if (e.type === 'skill') agentNote?.(`skill: ${e.skill}`); if (e.type === 'role:model') agentNote?.(`${e.role}: ${e.model}`); if (e.type === 'advisor:call') agentNote?.(`advisor reviewing (${e.trigger})`, true); } });
-  const run = () => runAgentLoop({
+const ORCH_NOTES = {
+  skill: (e) => `skill: ${e.skill}`,
+  'role:model': (e) => `${e.role}: ${e.model}`,
+  'advisor:call': (e) => `advisor reviewing (${e.trigger})`,
+};
+// generate_image: how the agent (and its helpers) make pictures, whatever chat model is picked — the
+// PopCraft/Nihmbus pattern. Image models answer a chat completion with modalities ['image', 'text'].
+const imageTool = { readOnly: true, spec: { type: 'function', function: { name: 'generate_image',
+  description: 'Create one image from a detailed prompt and show it to the user. For several images, call it several times in the same turn (they run in parallel).',
+  parameters: { type: 'object', properties: { prompt: { type: 'string', description: 'What the image shows, in detail' } }, required: ['prompt'] } } } };
+async function generateImage(msgs, model) {
+  const r = await api('/api/v1/chat/completions', { json: { model, stream: false, messages: msgs, modalities: ['image', 'text'] } });
+  if (r.status >= 400 || r.error) throw agentModelError(errorText(r, 'Image generation failed.'), r.status === 402 ? 'ai_credits' : null, r.status >= 400 ? r.status : 502);
+  const m = r.choices?.[0]?.message || {}, urls = [];
+  for (const img of m.images ?? []) { const u = typeof img === 'string' ? img : img?.image_url?.url; if (u) urls.push(u); }
+  if (Array.isArray(m.content)) for (const part of m.content) if (part?.image_url?.url) urls.push(part.image_url.url);
+  const text = typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map((p) => p?.text || '').join('') : '';
+  return { text, urls };
+}
+const imgHtml = (u) => u.startsWith('data:image/') ? `<img src="${esc(u)}" alt="Generated image">`
+  : u.startsWith('https://') ? `<a href="${esc(u)}" target="_blank" rel="noopener">Open generated image</a>` : '';
+async function runImageTool(c, turn) {
+  const done = (ok, summary, content) => ({ id: c.id, name: c.name, argsText: c.argsText, ok, summary, content });
+  let prompt = '';
+  try { prompt = JSON.parse(c.argsText || '{}').prompt || ''; } catch {}
+  try {
+    const { urls } = await generateImage([{ role: 'user', content: prompt }], IMAGE_MODEL);
+    if (!urls.length) throw new Error('the model returned no image');
+    if (!turn) throw new Error('there is no reply to show it in');
+    turn.show(urls);
+    return done(true, 'Image shown', `Generated ${urls.length} image(s) and showed them to the user. Prompt: ${prompt}`);
+  } catch (e) {
+    return done(false, 'Image failed', `Image generation failed: ${outOfCredits(e) ? 'the team is out of credits' : e.message}`);
+  }
+}
+
+// A turn is one reply: its bubble, streamed text, images and notes. Helpers keep the turn that started
+// them (looked up by session id), so late images land in the right reply.
+let orch = null, turn = null;
+const helperTurns = new Map();
+const runtime = createAgentRuntime({
+  callModel,
+  // The skill's swarm/lead model per helper, from the orchestration of the reply that started it.
+  childModel: (ctx) => (helperTurns.get(ctx.session.id)?.orch ?? orch)?.childModel(ctx.profile.model) ?? null,
+  maxConcurrent: () => orch?.maxConcurrent ?? 2,
+  profiles: () => helpers,
+  childTools: () => [imageTool],
+  execChildTool: (c, ctx) => runImageTool(c, helperTurns.get(ctx.session.id) ?? turn),
+  childSystemPrompt: (ctx) => ctx.profile.instructions,
+  onEvent: (e) => {
+    if (e.type !== 'session') return;
+    if (!helperTurns.has(e.sessionId) && turn) helperTurns.set(e.sessionId, turn);
+    helperTurns.get(e.sessionId)?.note(`${e.profile}: ${e.status}`, true);
+    if (['done', 'error', 'stopped'].includes(e.status)) helperTurns.delete(e.sessionId);
+  },
+});
+async function chat(t) {
+  const mode = $('#mode').value;
+  const skill = mode === 'off' ? null : await chooseOrchestrationSkill(callModel, SKILLS, String(messages.at(-1)?.content ?? ''), mode).catch(() => null);
+  orch = createOrchestration(callModel, { mode, skill, onEvent: (e) => t.note(ORCH_NOTES[e.type]?.(e), e.type === 'advisor:call') });
+  t.orch = orch;
+  const outcome = await runAgentLoop({
     messages: [{ role: 'system', content: orch.guidance ? `${SYSTEM}\n\n${orch.guidance}` : SYSTEM }, ...messages],
     tools: [imageTool, ...orchestrationTools(runtime, helpers)],
     callModel: orch.callModel,
     advise: orch.advise,
     route: orch.route,
-    execTool: (c) => (c.name === 'generate_image' ? runImageTool(c) : execOrchestrationTool(runtime, c)),
+    execTool: (c) => (c.name === 'generate_image' ? runImageTool(c, t) : execOrchestrationTool(runtime, c)),
     drainNotifications: () => runtime.drainParentNotifications(),
-    hooks: { onTextDelta: onDelta },
+    hooks: { onTextDelta: t.text },
     maxRounds: 10,
   });
-  // Refresh before running instead of retrying the whole loop on 401 (a retry would re-run tools that already ran).
-  if (session && session.expires_at - 5 * 60_000 < Date.now()) await refresh();
-  return run();
+  return { text: outcome.text, messages: outcome.messages.slice(1) };   // drop our system prompt
 }
-// Image models (id contains "image", e.g. google/gemini-3.1-flash-image) answer through a
-// non-streaming chat completion with modalities: ['image', 'text'] — the same call Nihmbus and
-// PopCraft make (nihmbus lib/agent/hypery-provider.ts). Images arrive in message.images.
-async function generateImage(msgs, model) {
-  const r = await api('/api/v1/chat/completions', { json: { model, stream: false, messages: msgs, modalities: ['image', 'text'] } });
-  if (r.status >= 400 || r.error) return { ...r, failed: true };
-  const m = r.choices?.[0]?.message || {}, urls = [];
-  for (const img of m.images ?? []) { const u = typeof img === 'string' ? img : img?.image_url?.url; if (u) urls.push(u); }
-  if (Array.isArray(m.content)) for (const part of m.content) if (part?.image_url?.url) urls.push(part.image_url.url);
-  const text = typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.map((p) => p?.text || '').join('') : '');
-  return { text, urls };
+// A picked image model (id contains "image") answers in one call, the same way the image tool does.
+async function imageReply(t) {
+  const plain = messages.filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content).map(({ role, content }) => ({ role, content }));
+  const { text, urls } = await generateImage(plain, modelId);
+  t.show(urls);
+  return { text, messages: [...messages, { role: 'assistant', content: text || '[image]' }] };
 }
-const imgHtml = (u) => u.startsWith('data:image/') ? `<img src="${esc(u)}" alt="Generated image">`
-  : u.startsWith('https://') ? `<a href="${esc(u)}" target="_blank" rel="noopener">Open generated image</a>` : '';
+
+// ---------- Sending ----------
+function newTurn(el) {
+  const txt = el.querySelector('.txt'), imgs = el.querySelector('.imgs'), notesEl = el.querySelector('.agents');
+  const notes = [];
+  let out = '', painted = -1, queued = false, active = false;
+  const paint = () => {
+    queued = false;
+    if (out.length !== painted) { txt.innerHTML = md(out); painted = out.length; }
+    notesEl.hidden = !active;   // skill/model notes show only once a helper or the advisor actually ran
+    notesEl.innerHTML = notes.map((n) => `<div>⧉ ${esc(n)}</div>`).join('');
+    scrollChat(true);
+  };
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  const t = {
+    el, id: chatId, done: false,
+    text: (d) => { out += d; schedule(); },
+    finish: (full) => { if (full) out = full; paint(); return !out.trim() && !imgs.children.length; },
+    show: (urls) => {
+      if (!out) txt.textContent = '';
+      imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join(''));
+      if (t.done && chatId === t.id) { dirty = true; saveChat(t.id); }   // a late image from a background helper
+    },
+    note: (n, activity = false) => { if (!n) return; notes.push(n); active ||= activity; schedule(); },
+  };
+  return t;
+}
+const setBusy = (b) => { busy = b; grow(); };
 async function sendMessage(text) {
   if (busy || !text) return;
-  busy = true; $('#send').disabled = true;
-  const sendChat = chatId;                 // the chat this reply belongs to, even if the view changes
-  const userRow = bubble('user', md(text)).parentElement; messages.push({ role: 'user', content: text });
-  const el = bubble('assistant', '<div class="agents" hidden></div><div class="txt"><span class="dots"><span></span><span></span><span></span></span></div><div class="imgs"></div>');
-  const txt = el.querySelector('.txt'), imgs = el.querySelector('.imgs'), agents = el.querySelector('.agents');
-  showImages = (urls) => { txt.querySelector('.dots')?.remove(); imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join('')); if (!busy && chatId === sendChat) saveChat(); };
-  let out = '', queued = false, notes = [], active = false;
-  const paint = () => { queued = false; agents.hidden = !active; agents.innerHTML = notes.map((n) => `<div>⧉ ${esc(n)}</div>`).join(''); txt.innerHTML = md(out); const c = $('#chat'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = 1e9; };
+  setBusy(true);
+  const userRow = bubble('user', md(text));
+  messages.push({ role: 'user', content: text });
+  const el = bubble('assistant', '<div class="agents" hidden></div><div class="txt"><span class="dots"><span></span><span></span><span></span></span></div><div class="imgs"></div>').firstChild;
+  const t = newTurn(el);
+  turn = t;
   try {
-    if (/image/i.test(modelId)) {
-      const g = await generateImage(messages, modelId);
-      if (!g.failed && (g.urls.length || g.text)) {
-        txt.innerHTML = md(g.text); showImages(g.urls);
-        messages.push({ role: 'assistant', content: g.text || '[image]' });
-        busy = false; $('#send').disabled = !$('#input').value.trim(); loadWallet(); if (chatId === sendChat) saveChat(); return;
-      }
-      if (!g.failed) throw new Error('This model returned no image or text. Try another model.');
-      if (g.status === 402) throw { status: 402 };
-      throw new Error(g.error?.message || errText(g));
-    }
-    // Skill and model labels only show once something extra actually ran (a helper or the advisor).
-    agentNote = (n, activity = false) => { notes.push(n); active ||= activity; paint(); };
-    const outcome = await chat((d) => { out += d; if (!queued) { queued = true; requestAnimationFrame(paint); } });
-    out = outcome.text || out;
-    if (!out.trim() && !imgs.children.length) throw new Error('This model returned an empty reply. Try another model.');
-    paint();
-    if (chatId === sendChat) messages = outcome.messages.slice(1);
+    const outcome = await (/image/i.test(modelId) ? imageReply(t) : chat(t));
+    if (t.finish(outcome.text)) throw new Error('This model returned an empty reply. Try another model.');
+    if (chatId === t.id) { messages = outcome.messages; dirty = true; }
   } catch (e) {
-    if (chatId === sendChat) { messages.pop(); userRow.remove(); }   // keep the screen and the history in step
-    agentNote = null;
-    if (e?.message !== 'signed out') {
+    if (chatId === t.id) { messages.pop(); userRow.remove(); }   // keep the screen and the history in step
+    // Signed out mid-reply (the SDK may wrap that as a network error): the sign-in screen already shows.
+    if (session && !e?.signedOut) {
       el.classList.add('err');
-      if (e?.status === 402 || e?.code === 'ai_credits') { el.textContent = `${$('#team').selectedOptions[0]?.textContent || 'This team'} is out of credits. Pick a team with credits in the toolbar.`; $('#nocredits').hidden = false; }
-      else el.textContent = (isAgentModelError(e) || e?.message) ? e.message : 'Something went wrong.';
+      el.textContent = outOfCredits(e) ? `${teamName()} is out of credits. Pick a team with credits in the toolbar.` : e?.message || 'Something went wrong.';
+      if (outOfCredits(e)) $('#nocredits').hidden = false;
     }
+  } finally {
+    t.done = true;
+    if (turn === t) turn = null;
+    setBusy(false);
+    loadWallet(true);
+    saveChat(t.id);
   }
-  busy = false; $('#send').disabled = !$('#input').value.trim();
-  loadWallet(); if (chatId === sendChat) saveChat();
 }
-const grow = () => { const t = $('#input'); t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; $('#send').disabled = busy || !t.value.trim(); };
+const grow = () => { const i = $('#input'); i.style.height = 'auto'; i.style.height = `${i.scrollHeight}px`; $('#send').disabled = busy || !modelId || !i.value.trim(); };
 
 // ---------- Wiring ----------
 $('#signin').onclick = signIn;
 $('#cancel').onclick = () => showAuth();
-const accountMenu = (open) => { $('#accountmenu').hidden = !open; $('#account').setAttribute('aria-expanded', String(open)); };
+const accountMenu = (open) => popup($('#accountmenu'), $('#account'), open);
 $('#account').onclick = () => accountMenu($('#accountmenu').hidden);
 $('#openhypery').onclick = () => accountMenu(false);
 $('#signout').onclick = () => { accountMenu(false); signOut(); };
 document.addEventListener('click', (e) => { if (!e.target.closest('#account, #accountmenu')) accountMenu(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') accountMenu(false); });
+
 $('#newchat').onclick = () => { if (!busy) newChat(); };
-$('#chatlist').onclick = async (e) => {
+$('#chatlist').onclick = (e) => {
   const del = e.target.closest('[data-del]');
   if (del) {
     if (busy && del.dataset.del === chatId) return;
     // Two clicks to delete: the first turns the × into "Delete?", the second deletes.
-    if (!del.classList.contains('confirm')) { del.classList.add('confirm'); del.textContent = 'Delete?'; return; }
-    await kv.delete(`chat:${del.dataset.del}`);
-    if (del.dataset.del === chatId) { chatId = crypto.randomUUID(); messages = []; emptyState(); }
-    return renderSidebar();
+    if (!del.classList.contains('confirm')) {
+      del.classList.add('confirm'); del.textContent = 'Delete?';
+      setTimeout(() => { del.classList.remove('confirm'); del.textContent = '×'; }, 3000);
+      return;
+    }
+    return deleteChat(del.dataset.del);
   }
-  const o = e.target.closest('[data-id]'); if (o && !busy && o.dataset.id !== chatId) openChat(o.dataset.id);
+  const o = e.target.closest('[data-id]');
+  if (o && !busy && o.dataset.id !== chatId) openChat(o.dataset.id);
 };
 const setSidebar = (show) => { document.documentElement.classList.toggle('sidebar-hidden', !show); store.set('deskmate.sidebar', show); };
 setSidebar(store.get('deskmate.sidebar') ?? true);
 $('#togglesidebar').onclick = () => setSidebar(document.documentElement.classList.contains('sidebar-hidden'));
-// Model combobox: our own filtered list (native <datalist> popups don't show in the installed app window).
-function menu(q) {
-  const t = q.trim().toLowerCase(), m = $('#models');
-  const hits = [...models].filter(([l, id]) => !t || l.toLowerCase().includes(t) || id.toLowerCase().includes(t)).slice(0, 80);
-  m.innerHTML = hits.map(([l, id], i) => `<div class="opt${i ? '' : ' on'}" role="option" data-l="${esc(l)}">${esc(l)}<small>${esc(id)}</small></div>`).join('') || '<div class="none">No models match</div>';
-  m.hidden = false; $('#model').setAttribute('aria-expanded', 'true');
-}
-function closeMenu(label) { $('#models').hidden = true; $('#model').setAttribute('aria-expanded', 'false'); pickModel(label ?? ''); }
+
 $('#model').onfocus = (e) => { e.target.select(); menu(''); };
 $('#model').oninput = (e) => menu(e.target.value);
 $('#model').onblur = () => closeMenu();
@@ -601,27 +703,28 @@ $('#models').onmousedown = (e) => { const o = e.target.closest('.opt'); if (o) {
 $('#model').onkeydown = (e) => {
   const opts = [...$$('#models .opt')], i = opts.findIndex((o) => o.classList.contains('on'));
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault(); if (!opts.length) return;
+    e.preventDefault();
+    if (!opts.length) return;
     opts[i]?.classList.remove('on');
-    const n = opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length]; n.classList.add('on'); n.scrollIntoView({ block: 'nearest' });
+    const n = opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length];
+    n.classList.add('on'); n.scrollIntoView({ block: 'nearest' });
   } else if (e.key === 'Enter') { e.preventDefault(); closeMenu(opts[i]?.dataset.l); $('#input').focus(); }
   else if (e.key === 'Escape') { closeMenu(); e.target.blur(); }
 };
 $('#mode').value = store.get('deskmate.mode') || 'auto';
 $('#mode').onchange = (e) => store.set('deskmate.mode', e.target.value);
-$('#team').onchange = (e) => { teamId = e.target.value; store.set('deskmate.team', teamId); $('#nocredits').hidden = true; loadWallet(); };
+$('#team').onchange = (e) => { teamId = e.target.value; store.set('deskmate.team', teamId); $('#nocredits').hidden = true; loadWallet(true); };
 $('#input').oninput = grow;
 $('#input').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } };
 $('#composer').onsubmit = (e) => { e.preventDefault(); const t = $('#input').value.trim(); if (!t || busy) return; $('#input').value = ''; grow(); sendMessage(t); };
-addEventListener('focus', loadWallet);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadWallet(); });
 
 async function boot() {
-  if (!session || (desktop && !desktop.childProcess)) return showAuth();   // outside the installed app nothing can load
+  if (!session || (desktop && !installed)) return showAuth();   // outside the installed app nothing can load
   $('#auth').hidden = true; $('#main').hidden = false;
   if (!messages.length) emptyState();
   $('#input').focus();
-  await Promise.allSettled([loadProfile(), loadTeams().then(loadWallet), loadModels(), renderSidebar()]);
+  await Promise.allSettled([loadProfile(), loadTeams().then(() => loadWallet(true)), loadModels(), renderSidebar()]);
 }
 boot();
 </script>
