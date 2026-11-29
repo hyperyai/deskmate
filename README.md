@@ -41,7 +41,7 @@ Or start from scratch: copy the skill into your project and ask Claude Code for 
 ## How it works
 
 Artifacts can't `fetch()` other sites, but an installed app with full access can run processes. A
-35-line `curlFetch` turns `curl` into a standard `fetch` that returns a streamed `Response`, and the
+40-line `curlFetch` turns `curl` into a standard `fetch` that returns a streamed `Response`, and the
 [Hypery SDK](https://github.com/hyperyai/hypery-sdk) runs on top of it unchanged. Details in
 [`docs/findings.md`](docs/findings.md).
 

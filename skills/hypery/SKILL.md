@@ -125,7 +125,7 @@ pay per use on their card and always read 0 — don't show a balance for them.
 
 - Artifacts can't `fetch()` other sites. With the `full-access` desktop permission, run requests through
   `curl` with a drop-in fetch that returns a real streamed `Response`, and pass it to the SDK:
-  `createHyperyModel({ fetch: curlFetch, … })`. See `curlFetch` in Deskmate's `app/index.html` (~35 lines).
+  `createHyperyModel({ fetch: curlFetch, … })`. See `curlFetch` in Deskmate's `app/index.html` (~40 lines).
 - Publish with `capabilities: { desktop: {} }` and
   `<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>`.
   Outside the installed window show "Install as app" (`desktop.install.request()`), since nothing can load there.
