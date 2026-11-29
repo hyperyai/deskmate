@@ -43,7 +43,9 @@ desktop.app.dock      // the Dock icon
 Anything risky sits behind a permission the person grants on first use: `full-access` (files and processes), `overlay`, `shortcuts`, `notifications`, `menu-bar`. You declare what you need in a small manifest tag in the page:
 
 ```html
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<script type="application/json" id="claude-artifacts-manifest">
+  {"permissions": ["full-access"]}
+</script>
 ```
 
 A few rules shape everything that follows:
@@ -67,16 +69,14 @@ Claude Code can't use an API it doesn't know. So before any app code, I wrote a 
 
 It's short and practical. The top is a table that maps each need to an endpoint:
 
-```markdown
 | Need | Use |
 |---|---|
-| Sign-in | OAuth device flow (/api/oauth/device_authorization, then poll /api/oauth/token) |
-| Teams | GET /api/auth/list_memberships; send x-hypery-active-organization-id on every call |
-| Chat, agents, subagents | @hyperyai/sdk/agents: createHyperyModel, runAgentLoop, createAgentRuntime |
-| Images | POST /api/v1/chat/completions with an image model and modalities ['image','text'] |
-| Credits | GET /api/wallet/state (per team) |
-| Models | GET /api/v1/models?category=chat&limit=1000 (the default page is only 20) |
-```
+| Sign-in | OAuth device flow: `POST /api/oauth/device_authorization`, then poll `/api/oauth/token` |
+| Teams | `GET /api/auth/list_memberships`; send `x-hypery-active-organization-id` on every call |
+| Chat, agents, subagents | `@hyperyai/sdk/agents`: `createHyperyModel`, `runAgentLoop`, `createAgentRuntime` |
+| Images | `POST /api/v1/chat/completions` with an image model and `modalities: ['image', 'text']` |
+| Credits | `GET /api/wallet/state`, per team |
+| Models | `GET /api/v1/models?category=chat&limit=1000` (the default page is only 20) |
 
 Below that are copy-paste snippets for each piece and a section of Install as app specifics. Every line came from reading Hypery's docs and source, then testing against the live API. The skill grew as the build taught me things; the version in the repo is the final one, and it works for any app, not just this one.
 
@@ -108,38 +108,69 @@ function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
   const args = ['-sSNi', '-X', method, String(url)];
   for (const [k, v] of Object.entries(h)) args.push('-H', `${k}: ${v}`);
   if (body != null) args.push('--data-binary', '@-');
+
   const p = desktop.childProcess.spawn('curl', args);
   const enc = new TextEncoder();
+
   return new Promise((resolve, reject) => {
-    let head = '', ctrl, started = false, aborted = false;
+    let head = '';
+    let ctrl;
+    let started = false;
+    let aborted = false;
     const stream = new ReadableStream({ start: (c) => { ctrl = c; } });
-    const fail = (err) => { if (started) ctrl.error(err); else reject(err); };
-    // An abort must look like an abort (AbortError), never like a complete reply.
-    signal?.addEventListener?.('abort', () => { aborted = true; p.kill(); fail(new DOMException('Aborted', 'AbortError')); });
+    const fail = (err) => (started ? ctrl.error(err) : reject(err));
+
+    // An abort must look like an abort, never like a complete reply.
+    signal?.addEventListener('abort', () => {
+      aborted = true;
+      p.kill();
+      fail(new DOMException('Aborted', 'AbortError'));
+    });
+
     p.stdout.on('data', (chunk) => {
       if (aborted) return;
       if (started) return ctrl.enqueue(enc.encode(chunk));
+
+      // Until the headers are complete, collect output and look for
+      // the blank line that ends each header block.
       head += chunk;
       while (!started) {
-        const m = head.match(/\r?\n\r?\n/);
-        if (!m) break;
-        const block = head.slice(0, m.index), line = block.split(/\r?\n/)[0];
-        head = head.slice(m.index + m[0].length);
-        const status = Number(line.match(/^HTTP\/[\d.]+ (\d{3})/)?.[1]);
-        if (!status) throw new TypeError(`Bad response from curl: ${line.slice(0, 80)}`);
-        if (status < 200 || / connection established/i.test(line)) continue;   // 1xx and proxy preambles
+        const end = head.match(/\r?\n\r?\n/);
+        if (!end) break;
+        const block = head.slice(0, end.index);
+        head = head.slice(end.index + end[0].length);
+
+        const statusLine = block.split(/\r?\n/)[0];
+        const match = statusLine.match(/^HTTP\/[\d.]+ (\d{3})/);
+        const status = Number(match?.[1]);
+        if (!status) throw new TypeError(`Bad response: ${statusLine}`);
+
+        // Skip "100 Continue" and proxy "Connection established" blocks.
+        if (status < 200 || /connection established/i.test(statusLine)) {
+          continue;
+        }
+
         started = true;
-        resolve(new Response(stream, { status, headers: parseHeaders(block) }));
+        const responseHeaders = parseHeaders(block);
+        resolve(new Response(stream, { status, headers: responseHeaders }));
         if (head) ctrl.enqueue(enc.encode(head));
       }
     });
-    p.on('close', () => { if (!aborted) started ? ctrl.close() : reject(new TypeError('Network request failed')); });
-    if (body != null) p.stdin.write(String(body)).then(() => p.stdin.end());
+
+    p.on('close', () => {
+      if (aborted) return;
+      if (started) ctrl.close();
+      else reject(new TypeError('Network request failed'));
+    });
+
+    if (body != null) {
+      p.stdin.write(String(body)).then(() => p.stdin.end());
+    }
   });
 }
 ```
 
-(Trimmed slightly for the post; the full version is in the repo.) The curl flags do the heavy lifting:
+This is spread out for reading; the version in the repo is the same logic in about 40 lines. The curl flags do the heavy lifting:
 
 - `-i` prints the status line and headers before the body, so the function can build a proper `Response` with the right status.
 - `-N` turns off buffering, so server-sent events stream token by token.
@@ -156,17 +187,38 @@ OAuth redirects and desktop apps don't get along. You need a registered callback
 The **device flow** sidesteps all of it. The app asks Hypery for a short code, shows it, and opens a normal link in your browser. You approve there, and the app polls until a token arrives:
 
 ```js
-const start = await hy('/api/oauth/device_authorization', { form: { client_id: CLIENT_ID, scope: SCOPE } });
+const start = await hy('/api/oauth/device_authorization', {
+  form: { client_id: CLIENT_ID, scope: SCOPE },
+});
+
+// Show the code and a link to the approval page.
+// A target="_blank" link opens the system browser.
 $('#usercode').textContent = start.user_code;
-$('#verify').href = start.verification_uri_complete;   // target="_blank" opens the system browser
+$('#verify').href = start.verification_uri_complete;
+
 let interval = start.interval || 5;
+
 for (;;) {
   await new Promise((r) => setTimeout(r, interval * 1000));
-  const t = await hy('/api/oauth/token', { form: {
-    grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code, client_id: CLIENT_ID } });
-  if (t.access_token) { save(t); break; }
-  if (t.error === 'slow_down') interval += 5;
-  else if (t.error !== 'authorization_pending') throw new Error(t.error);   // declined or expired
+
+  const t = await hy('/api/oauth/token', {
+    form: {
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      device_code: start.device_code,
+      client_id: CLIENT_ID,
+    },
+  });
+
+  if (t.access_token) {
+    save(t);
+    break;
+  }
+  if (t.error === 'slow_down') {
+    interval += 5;
+  } else if (t.error !== 'authorization_pending') {
+    // access_denied or expired_token
+    throw new Error(t.error);
+  }
 }
 ```
 
@@ -183,10 +235,14 @@ async function authFetch(url, init = {}) {
   const send = async () => {
     const headers = Object.fromEntries(new Headers(init.headers ?? {}));
     headers.authorization = `Bearer ${await token()}`;
-    return hf(url, { ...init, headers });   // curlFetch when installed
+    // hf is curlFetch in the installed app, plain fetch elsewhere.
+    return hf(url, { ...init, headers });
   };
-  const r = await send();
-  if (r.status !== 401) return r;
+
+  const response = await send();
+  if (response.status !== 401) return response;
+
+  // A 401 means the request didn't run, so sending it again is safe.
   await refresh();
   return send();
 }
@@ -196,8 +252,13 @@ The refresh itself is **single-flight**. On launch, the app loads your profile, 
 
 ```js
 let refreshing = null;
+
+// Every caller shares the refresh that is already in flight.
+// doRefresh() sends one refresh_token grant and saves the new tokens.
 function refresh() {
-  refreshing ??= (async () => { /* one refresh_token grant */ })().finally(() => { refreshing = null; });
+  refreshing ??= doRefresh().finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 ```
@@ -208,8 +269,11 @@ Every Hypery user belongs to teams: a personal one plus any organizations. Usage
 
 ```js
 const { memberships } = await api('/api/auth/list_memberships');
-// a picker in the toolbar; the personal team shows as "Personal"; the choice is remembered
-// every authenticated call then adds { 'x-hypery-active-organization-id': teamId }
+
+// Show a team picker (the personal team appears as "Personal")
+// and remember the choice. From then on, every authenticated call adds:
+//
+//   x-hypery-active-organization-id: <teamId>
 ```
 
 Pick a team in the toolbar and that team pays from then on. The balance next to it comes from `/api/wallet/state` for that team.
@@ -229,9 +293,19 @@ So the app draws its own list: an input, a filtered list of up to 80 matches, ar
 The first version hand-wrote its streaming, its SSE parser and its error handling. That's exactly the code an SDK should own. `@hyperyai/sdk` ships an `agents` entry that is dependency-free ESM, so it loads straight from jsDelivr inside an artifact:
 
 ```js
-import { createHyperyModel, createAgentRuntime, runAgentLoop, orchestrationTools, execOrchestrationTool,
-  BUILTIN_PROFILES, ORCHESTRATOR_GUIDANCE, parseOrchestrationSkill, chooseOrchestrationSkill,
-  createOrchestration, indexedDbStore } from 'https://cdn.jsdelivr.net/npm/@hyperyai/sdk@3.2.2/dist/agents/index.js/+esm';
+import {
+  createHyperyModel,
+  createAgentRuntime,
+  runAgentLoop,
+  orchestrationTools,
+  execOrchestrationTool,
+  BUILTIN_PROFILES,
+  ORCHESTRATOR_GUIDANCE,
+  parseOrchestrationSkill,
+  chooseOrchestrationSkill,
+  createOrchestration,
+  indexedDbStore,
+} from 'https://cdn.jsdelivr.net/npm/@hyperyai/sdk@3.2.2/dist/agents/index.js/+esm';
 ```
 
 (Artifacts require library versions pinned to a release at least two weeks old, which is why this is 3.2.2.)
@@ -240,11 +314,14 @@ The key is that the SDK's model call accepts a custom `fetch`:
 
 ```js
 const callModel = createHyperyModel({
-  fetch: authFetch,                // curl underneath, token refresh on top
+  // curl underneath, token refresh on top
+  fetch: authFetch,
   gatewayUrl: 'https://hypery.ai',
   token: () => token(),
-  team: () => teamId,              // the team that pays
-  model: () => modelId,            // whatever is picked in the toolbar
+  // the team that pays
+  team: () => teamId,
+  // whatever is picked in the toolbar
+  model: () => modelId,
 });
 ```
 
@@ -255,47 +332,61 @@ That's the entire integration. Streaming, retries on a dropped stream and error 
 On top of `callModel`, the SDK has a full agent runtime. The main agent gets a `task` tool that starts **helper agents**, plus `send_message`, `await_agent` and friends to talk to them. The SDK ships planner, explorer, builder and reviewer profiles; Deskmate uses the three read-only ones. This is the wiring, simplified from the repo:
 
 ```js
+// The SDK's read-only helper profiles: planner, explorer and reviewer.
+const helpers = BUILTIN_PROFILES.filter((p) => p.readOnly);
+
 const runtime = createAgentRuntime({
   callModel,
-  profiles: () => BUILTIN_PROFILES.filter((p) => p.readOnly),        // planner, explorer, reviewer
-  childModel: (ctx) => orchOf(ctx).childModel(ctx.profile.model),    // the skill's model for this role
+  profiles: () => helpers,
+  // Each helper runs on the model its role gets from the skill.
+  childModel: (ctx) => orchOf(ctx).childModel(ctx.profile.model),
   childTools: () => [imageTool],
   execChildTool: (call, ctx) => runImageTool(call, turnOf(ctx)),
   childSystemPrompt: (ctx) => ctx.profile.instructions,
 });
 
 const outcome = await runAgentLoop({
-  messages: [{ role: 'system', content: `${SYSTEM}\n\n${orch.guidance}` }, ...history],
+  messages: [
+    { role: 'system', content: `${SYSTEM}\n\n${orch.guidance}` },
+    ...history,
+  ],
   tools: [imageTool, ...orchestrationTools(runtime, helpers)],
-  callModel: orch.callModel, advise: orch.advise, route: orch.route,
-  execTool: (call) => call.name === 'generate_image' ? runImageTool(call, turn) : execOrchestrationTool(runtime, call),
-  drainNotifications: () => runtime.drainParentNotifications(),   // finished helpers report back here
+  callModel: orch.callModel,
+  advise: orch.advise,
+  route: orch.route,
+  execTool: (call) =>
+    call.name === 'generate_image'
+      ? runImageTool(call, turn)
+      : execOrchestrationTool(runtime, call),
+  // Finished helpers and their reports come back between rounds.
+  drainNotifications: () => runtime.drainParentNotifications(),
   hooks: { onTextDelta: turn.text },
 });
 ```
 
 ### Orchestration skills pick the models
 
-Which model runs which role isn't hard-coded. It comes from **orchestration skills**: small SKILL.md files, the same format Nihmbus uses, which the SDK reads with `parseOrchestrationSkill`. Deskmate ships two:
+Which model runs which role isn't hard-coded. It comes from **orchestration skills**: small SKILL.md files, the same format Nihmbus uses, which the SDK reads with `parseOrchestrationSkill`. Deskmate ships two (shown here with shorter descriptions):
 
 ```markdown
 ---
 name: auto-light
 kind: orchestration
-description: Everyday requests. The picked chat model stays in charge; read-only helpers run on a fast model.
+description: Everyday requests. Your model leads; helpers use a fast model.
 modes: auto
 swarm: anthropic/claude-haiku-5.5
 swarm_effort: low
 max_concurrent: 3
 ---
-Do small requests yourself. For several images, call generate_image once per image in the same turn.
+Do small requests yourself. For several images, call generate_image
+once per image in the same turn.
 ```
 
 ```markdown
 ---
 name: ultra-deep-work
 kind: orchestration
-description: Big or multi-part requests. A strong lead plans and fans out, a fast swarm does the legwork, an advisor reviews.
+description: Big requests. A lead plans, a swarm works, an advisor reviews.
 modes: ultra
 lead: anthropic/claude-sonnet-5.5
 swarm: anthropic/claude-haiku-5.5
@@ -303,7 +394,8 @@ advisor: anthropic/claude-opus-5.5
 advisor_triggers: plan, done, error
 max_concurrent: 6
 ---
-Plan first: name the parts and what done looks like. Fan out independent parts to helpers in parallel.
+Plan first: name the parts and what done looks like.
+Fan out independent parts to helpers in parallel.
 ```
 
 The toolbar has an **Off / Auto / Ultra** switch. For each message, `chooseOrchestrationSkill` picks the skill that fits the mode, and `createOrchestration` turns it into a model per role.
@@ -327,15 +419,38 @@ My first image test failed in an instructive way. An image model made the first 
 That's the wrong design: making an image shouldn't depend on which chat model you picked. PopCraft and Nihmbus solve this by giving the agent an image **tool**, so Deskmate does too:
 
 ```js
-const imageTool = { readOnly: true, spec: { type: 'function', function: {
-  name: 'generate_image',
-  description: 'Create one image from a detailed prompt and show it to the user. For several images, call it several times in the same turn (they run in parallel).',
-  parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } } } };
+const imageTool = {
+  readOnly: true,
+  spec: {
+    type: 'function',
+    function: {
+      name: 'generate_image',
+      description:
+        'Create one image from a detailed prompt and show it to the user. ' +
+        'For several images, call it several times in the same turn.',
+      parameters: {
+        type: 'object',
+        properties: { prompt: { type: 'string' } },
+        required: ['prompt'],
+      },
+    },
+  },
+};
 
 async function generateImage(messages, model) {
   const r = await api('/api/v1/chat/completions', {
-    json: { model, stream: false, messages, modalities: ['image', 'text'] } });
-  // the images arrive in choices[0].message.images[].image_url.url as data: URLs
+    json: {
+      model,
+      messages,
+      // Image output can't be streamed.
+      stream: false,
+      // Without this, no image comes back.
+      modalities: ['image', 'text'],
+    },
+  });
+
+  // The images arrive as data: URLs.
+  return r.choices[0].message.images.map((img) => img.image_url.url);
 }
 ```
 
@@ -348,17 +463,31 @@ Now "make 2 pictures of tacos" on a plain text model becomes two parallel `gener
 Helpers can finish after their reply is done, so every image has to know which reply it belongs to. Early versions routed this through global variables, and code review caught images landing in the *next* reply. The fix is one small **turn** object per reply that holds its bubble, streamed text, images and notes. Helpers remember the turn that started them:
 
 ```js
-function newTurn(el) {
-  const t = {
-    id: chatId, done: false,
-    text: (delta) => { out += delta; schedulePaint(); },
-    show: (urls) => {
-      imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join(''));
-      if (t.done && chatId === t.id) saveChat(t.id);   // a late image from a background helper
+function newTurn(bubble) {
+  const turn = {
+    // The chat this reply belongs to, and whether the reply has finished.
+    chatId,
+    done: false,
+
+    text(delta) {
+      out += delta;
+      schedulePaint();
     },
-    note: (text, activity) => { notes.push(text); active ||= activity; schedulePaint(); },
+
+    show(urls) {
+      images.insertAdjacentHTML('beforeend', urls.map(imgHtml).join(''));
+      // A background helper's image can arrive after the reply finished.
+      if (turn.done && chatId === turn.chatId) saveChat(turn.chatId);
+    },
+
+    note(text, activity) {
+      notes.push(text);
+      active ||= activity;
+      schedulePaint();
+    },
   };
-  return t;
+
+  return turn;
 }
 ```
 
@@ -368,13 +497,19 @@ function newTurn(el) {
 
 ```js
 await desktop.window.setOptions({
-  titleBarStyle: 'hiddenInset',            // traffic lights float over the content
-  trafficLightPosition: { x: 18, y: 19 },  // centered in the sidebar's top bar
-  vibrancy: 'sidebar',                     // the real macOS sidebar material
-  dragHeight: 10,                          // see below
-  width: 1040, height: 720,
+  // Traffic lights float over the content, centered in the sidebar's top.
+  titleBarStyle: 'hiddenInset',
+  trafficLightPosition: { x: 18, y: 19 },
+  // The real macOS sidebar material, behind a transparent sidebar.
+  vibrancy: 'sidebar',
+  // Keep the native drag strip thin (see below).
+  dragHeight: 10,
+  width: 1040,
+  height: 720,
 });
-desktop.app.dock.setIcon(drawIcon(256).toDataURL('image/png'));   // a Dock icon drawn on a canvas
+
+// A Dock icon drawn on a 256 px canvas.
+desktop.app.dock.setIcon(drawIcon(256).toDataURL('image/png'));
 ```
 
 The sidebar is transparent, so the window's actual sidebar material shows through, and the chat pane is solid. Chats are stored with the SDK's `indexedDbStore`: one record per chat, plus a small index the sidebar reads, so drawing the list never loads every image you've ever generated. Deleting a chat takes two clicks. Your name in the corner opens a menu with **Open Hypery account** and **Sign out**, and signing out clears that account's chats from the Mac.
