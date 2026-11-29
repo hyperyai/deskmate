@@ -1,0 +1,37 @@
+<title>Hypery Probe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<style>
+:root{--bg:#f6f7fb;--fg:#14161f;--mut:#5b6075;--ok:#127a4a;--bad:#b3261e;--acc:#3b4cca}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11131a;--fg:#e8eaf2;--mut:#9aa0b8;--ok:#4fd18b;--bad:#ff8a80;--acc:#8c9bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11131a;--fg:#e8eaf2;--mut:#9aa0b8;--ok:#4fd18b;--bad:#ff8a80;--acc:#8c9bff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 ui-monospace,Menlo,monospace;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 18px system-ui;margin:0 0 12px}
+li{margin:6px 0;overflow-wrap:anywhere}.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+button{font:inherit;padding:6px 12px;border:1px solid var(--acc);color:var(--acc);background:none;border-radius:6px;cursor:pointer}
+a{color:var(--acc)}
+</style>
+<h1>Hypery runtime probe</h1>
+<p class="mut">Checks what an installed artifact can reach. Run it from the installed app window.</p>
+<p><button id="run">Run checks</button> <a href="https://hypery.ai/device" target="_blank" rel="noopener">Open hypery.ai/device (link test)</a></p>
+<ul id="out"></ul>
+<script type="module">
+const out = document.getElementById('out');
+const log = (ok, name, msg) => { const li = document.createElement('li'); li.className = ok === null ? 'mut' : ok ? 'ok' : 'bad'; li.textContent = `${ok === null ? '·' : ok ? '✓' : '✗'} ${name}: ${msg}`; out.append(li); };
+const desktop = await claude.use('desktop');
+log(null, 'desktop', desktop ? Object.keys(desktop).join(', ') : 'null');
+try { log(null, 'install.state', String(await desktop?.install?.state())); } catch (e) { log(false, 'install.state', e.message); }
+log(null, 'userAgent', navigator.userAgent);
+if (desktop && !desktop.fs && (await desktop.install?.state()) === 'available') {
+  const b = document.createElement('button'); b.textContent = 'Install as app'; b.onclick = () => desktop.install.request().catch(e => log(false, 'install', e.message)); document.body.append(b);
+}
+document.getElementById('run').onclick = async () => {
+  out.replaceChildren();
+  log(null, 'platform', await desktop?.os?.platform().catch(e => e.message));
+  try { const r = await fetch('https://hypery.ai/api/v1/models'); log(true, 'fetch hypery.ai', `HTTP ${r.status}`); } catch (e) { log(false, 'fetch hypery.ai', e.message); }
+  if (!desktop?.childProcess) return log(false, 'exec', 'no childProcess module (not installed, or full access off)');
+  try { const r = await desktop.childProcess.exec('curl -s -o /dev/null -w "%{http_code}" https://hypery.ai/api/v1/models', { timeout: 15000 }); log(r.code === 0, 'exec curl hypery.ai', `code ${r.code}, HTTP ${r.stdout} ${r.stderr}`); } catch (e) { log(false, 'exec curl', e.message); }
+  try { const r = await desktop.childProcess.exec('curl -s -X POST -d client_id=probe -d scope=read https://hypery.ai/api/oauth/device_authorization', { timeout: 15000 }); log(true, 'device_authorization', r.stdout.slice(0, 160)); } catch (e) { log(false, 'device_authorization', e.message); }
+  try { const r = await desktop.childProcess.exec('which node python3 curl'); log(true, 'tools', r.stdout.trim().replace(/\n/g, ' ')); } catch (e) { log(false, 'tools', e.message); }
+};
+</script>

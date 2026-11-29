@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" font-family="Inter, -apple-system, Segoe UI, sans-serif">
+  <rect width="960" height="380" fill="#0d1017"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93b0"/></marker></defs>
+  <text x="32" y="44" fill="#e8ebf5" font-size="20" font-weight="600">Deskmate: one HTML file, no server</text>
+  <text x="32" y="68" fill="#8a93b0" font-size="13">Claude Code writes the page, Claude installs it, Hypery is the backend</text>
+  <rect x="32" y="100" width="280" height="240" rx="14" fill="#161a24" stroke="#2a3042"/>
+  <text x="52" y="130" fill="#e8ebf5" font-size="15" font-weight="600">Installed artifact app</text>
+  <text x="52" y="150" fill="#8a93b0" font-size="12">Share → Install as app (Mac / Windows)</text>
+  <rect x="52" y="168" width="240" height="44" rx="8" fill="#1f2533"/>
+  <text x="66" y="195" fill="#cfd5e6" font-size="13">app/index.html + @hyperyai/sdk</text>
+  <rect x="52" y="224" width="240" height="44" rx="8" fill="#1f2533"/>
+  <text x="66" y="245" fill="#cfd5e6" font-size="13">claude.use("desktop")</text>
+  <text x="66" y="260" fill="#8a93b0" font-size="11">full-access → childProcess.spawn</text>
+  <rect x="52" y="280" width="240" height="44" rx="8" fill="#1f2533"/>
+  <text x="66" y="307" fill="#cfd5e6" font-size="13">curlFetch → curl</text>
+  <rect x="404" y="100" width="250" height="240" rx="14" fill="#161a24" stroke="#5b6cff"/>
+  <text x="424" y="130" fill="#e8ebf5" font-size="15" font-weight="600">hypery.ai</text>
+  <text x="424" y="150" fill="#8a93b0" font-size="12">one public OAuth client ID</text>
+  <text x="424" y="190" fill="#cfd5e6" font-size="13">Sign-in · device code · teams</text>
+  <text x="424" y="232" fill="#cfd5e6" font-size="13">Agents · SDK model + subagents</text>
+  <text x="424" y="250" fill="#8a93b0" font-size="11">~1,000 models, images, team pays</text>
+  <text x="424" y="292" fill="#cfd5e6" font-size="13">Credits · /api/wallet/state</text>
+  <rect x="746" y="100" width="182" height="104" rx="14" fill="#161a24" stroke="#2a3042"/>
+  <text x="766" y="130" fill="#e8ebf5" font-size="15" font-weight="600">Browser</text>
+  <text x="766" y="154" fill="#cfd5e6" font-size="12">hypery.ai/device</text>
+  <text x="766" y="174" fill="#cfd5e6" font-size="12">approve sign-in</text>
+  <rect x="746" y="236" width="182" height="104" rx="14" fill="#161a24" stroke="#2a3042"/>
+  <text x="766" y="266" fill="#e8ebf5" font-size="15" font-weight="600">Stripe</text>
+  <text x="766" y="290" fill="#cfd5e6" font-size="12">bills the chosen team</text>
+  <text x="766" y="310" fill="#8a93b0" font-size="11">no cards touch the app</text>
+  <path d="M292 302 L404 260" stroke="#8a93b0" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="318" y="268" fill="#8a93b0" font-size="11">HTTPS</text>
+  <path d="M654 185 L746 160" stroke="#8a93b0" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M654 288 L746 288" stroke="#8a93b0" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+</svg>

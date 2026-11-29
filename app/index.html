@@ -1,0 +1,596 @@
+<title>Deskmate</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f7;--bar:#ececec;--panel:#ffffff;--text:#1d1d1f;--muted:#6e6e73;--line:#d9d9de;--accent:#007aff;--accent-2:#0062cc;--on-accent:#fff;--assist:#ffffff;--code:#f2f2f5;--danger:#d70015;--warn-bg:#fff4e5;--warn:#8a4b00;--shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);--focus:rgba(0,122,255,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1e1e20;--bar:#2a2a2c;--panel:#2c2c2e;--text:#f5f5f7;--muted:#98989d;--line:#3a3a3c;--accent:#0a84ff;--accent-2:#409cff;--on-accent:#fff;--assist:#2c2c2e;--code:#1a1a1c;--danger:#ff453a;--warn-bg:#3a2a12;--warn:#ffd28a;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);--focus:rgba(10,132,255,.45)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1e1e20;--bar:#2a2a2c;--panel:#2c2c2e;--text:#f5f5f7;--muted:#98989d;--line:#3a3a3c;--accent:#0a84ff;--accent-2:#409cff;--on-accent:#fff;--assist:#2c2c2e;--code:#1a1a1c;--danger:#ff453a;--warn-bg:#3a2a12;--warn:#ffd28a;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);--focus:rgba(10,132,255,.45)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.native body{background:transparent}
+.native .titlebar{background:transparent}
+/* Native layout: the sidebar is see-through so the window's macOS sidebar material shows; the pane is solid. */
+#main{flex-direction:row}
+#app:has(#main:not([hidden])) > .titlebar{display:none}
+#sidebar{width:236px;flex:none;display:flex;flex-direction:column;background:var(--bar);border-right:1px solid var(--line);user-select:none}
+.native #sidebar{background:transparent}
+.side-top{height:52px;flex:none;display:flex;align-items:center;gap:2px;padding:0 10px}
+/* Only empty spacers drag the window: controls are never inside a drag region, so every click lands. */
+.drag{flex:1;align-self:stretch;-webkit-app-region:drag;app-region:drag}
+.side-head{padding:6px 18px 4px;font-size:11px;font-weight:600;color:var(--muted)}
+#chatlist{flex:1;overflow-y:auto;padding:0 10px 10px}
+#chatlist .item{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:6px;cursor:default}
+#chatlist .item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatlist .item small{color:var(--muted);font-size:11px}
+#chatlist .item.cur{background:color-mix(in srgb,var(--text) 11%,transparent)}
+#chatlist .item .del{display:none;border:0;background:none;color:var(--muted);font-size:14px;line-height:1;padding:0 2px}
+#chatlist .item:hover .del{display:block}#chatlist .item:hover small{display:none}
+#chatlist .none{padding:6px 8px;color:var(--muted)}
+.pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.toolbar.pane-title{height:52px;background:var(--bg);flex:none;display:flex;align-items:center;gap:6px;padding:0 12px}
+.pane-title h1{margin:0 6px 0 2px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.sidebar-hidden #sidebar{display:none}
+.native.sidebar-hidden .toolbar.pane-title{padding-left:84px}
+#app{display:flex;flex-direction:column;height:100vh}
+.titlebar{height:36px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;background:var(--bar);font-weight:600;color:var(--muted);user-select:none;-webkit-app-region:drag;app-region:drag}
+.titlebar .right{position:absolute;right:10px;top:6px;-webkit-app-region:no-drag;app-region:no-drag}
+section{flex:1;min-height:0;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+.toolbar{height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line)}
+.spacer{flex:1}
+button,select,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;height:24px;cursor:default;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+.btn:active{filter:brightness(.95)}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent);height:32px;padding:0 18px;font-weight:500;border-radius:8px}
+.btn.primary:disabled{opacity:.5}
+.btn:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.icon{width:28px;height:24px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.icon:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+#model{width:300px;max-width:40vw;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 8px}
+#model:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.combo{position:relative}
+.menu{position:absolute;top:calc(100% + 4px);left:0;width:380px;max-width:80vw;max-height:360px;overflow-y:auto;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:4px}
+.menu .opt{display:flex;flex-direction:column;padding:5px 8px;border-radius:5px;cursor:default}
+.menu .opt small{color:var(--muted);font-size:11px}
+.menu .opt.on{background:var(--accent);color:var(--on-accent)}.menu .opt.on small{color:var(--on-accent);opacity:.8}
+.menu .none{padding:8px;color:var(--muted)}
+select{height:24px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 6px;max-width:260px}
+.credits{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 10px;border-radius:999px;background:color-mix(in srgb,var(--text) 6%,transparent);font-variant-numeric:tabular-nums}
+.credits.low #bal{color:var(--danger)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.credits a{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:1px 9px;font-weight:500}
+.credits a:hover{text-decoration:none;background:var(--accent-2)}
+.acct{display:flex;align-items:center;gap:6px;max-width:200px;border:0;background:none;padding:2px 6px;border-radius:6px}
+.acct:hover,.acct[aria-expanded="true"]{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.acct #uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu.right{left:auto;right:0;width:230px}
+#accountmenu .who{display:flex;flex-direction:column;padding:6px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+#accountmenu .who small{color:var(--muted)}
+#accountmenu .opt{border:0;background:none;width:100%;text-align:left;color:var(--text);text-decoration:none;padding:6px 8px}
+#accountmenu .opt:hover{background:var(--accent);color:var(--on-accent);text-decoration:none}
+.avatar{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:10px;font-weight:600;color:#fff;background:linear-gradient(135deg,#5ac8fa,#5856d6)}
+.banner{padding:8px 16px;background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--line);text-align:center}
+#chat{flex:1;overflow-y:auto;padding:20px 0 8px}
+.row{max-width:760px;margin:0 auto 12px;padding:0 20px;display:flex}
+.row.user{justify-content:flex-end}
+.msg{max-width:82%;padding:8px 12px;border-radius:16px;word-wrap:break-word;user-select:text}
+.user .msg{background:var(--accent);color:var(--on-accent);border-bottom-right-radius:5px}
+.assistant .msg{background:var(--assist);border:1px solid var(--line);border-bottom-left-radius:5px;box-shadow:var(--shadow)}
+.msg.err{border-color:var(--danger);color:var(--danger)}
+.agents{font-size:12px;color:var(--muted);margin-bottom:6px}
+.msg img{display:block;max-width:100%;border-radius:10px;margin:4px 0}
+.msg pre{background:var(--code);border-radius:8px;padding:10px;overflow-x:auto;margin:6px 0;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
+.msg code{font:12px ui-monospace,"SF Mono",Menlo,monospace;background:var(--code);padding:1px 4px;border-radius:4px}
+.msg pre code{padding:0;background:none}
+.dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);text-align:center;padding:20px}
+.empty img,.card img{width:88px;height:88px}
+.empty h2,.card h1{margin:0;color:var(--text);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px}
+.chips button:hover{border-color:var(--accent)}
+#composer{flex:none;max-width:760px;width:100%;margin:0 auto;padding:10px 20px 18px}
+.field{display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:var(--shadow)}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--focus)}
+textarea{flex:1;border:0;outline:0!important;background:none;resize:none;max-height:180px;padding:5px 0;line-height:1.45}
+#send{width:28px;height:28px;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+#send:disabled{opacity:.35}
+.card{margin:auto;width:340px;max-width:calc(100% - 32px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:28px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.card h1{font-size:20px}.card p{margin:0;color:var(--muted)}
+.code{font:600 26px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;padding:12px 16px;border-radius:10px;background:var(--code);user-select:all}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:6px;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.error{color:var(--danger)}
+@media (max-width:640px){.user{display:none}select{max-width:140px}}
+</style>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+
+<div id="app">
+  <header class="titlebar">Deskmate<span class="right"><button id="install" class="btn" hidden>Install as app</button></span></header>
+
+  <section id="auth" hidden>
+    <div class="card">
+      <img class="logo" alt="">
+      <h1>Welcome to Deskmate</h1>
+      <div id="auth-start"><p>Chat with 200+ AI models. Sign in with your Hypery account to begin.</p></div>
+      <div id="auth-code" hidden>
+        <p>Enter this code on Hypery to sign in:</p>
+        <div class="code" id="usercode"></div>
+        <p style="margin-top:10px"><a id="verify" target="_blank" rel="noopener">Open hypery.ai to approve</a></p>
+        <p style="margin-top:10px"><span class="spin"></span>Waiting for approval…</p>
+      </div>
+      <p id="auth-err" class="error" hidden></p>
+      <button id="signin" class="btn primary">Sign in with Hypery</button>
+      <button id="cancel" class="btn" hidden>Cancel</button>
+    </div>
+  </section>
+
+  <section id="main" hidden>
+    <aside id="sidebar" aria-label="Chats">
+      <div class="side-top"><span class="drag"></span><button id="newchat" class="icon" title="New chat" aria-label="New chat"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h8a1.5 1.5 0 0 0 1.5-1.5V8"/><path d="M11.8 2.2a1.1 1.1 0 0 1 1.6 1.6L8 9.2l-2.1.5.5-2.1z"/></svg></button></div>
+      <div class="side-head">Chats</div>
+      <nav id="chatlist"></nav>
+    </aside>
+    <div class="pane">
+    <nav class="toolbar pane-title">
+      <button id="togglesidebar" class="icon" title="Show or hide the sidebar" aria-label="Toggle sidebar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 3v10"/></svg></button>
+      <h1 id="chattitle">New chat</h1>
+      <span class="combo"><input id="model" placeholder="Loading models…" title="Model — type to search" aria-label="Model" role="combobox" aria-controls="models" aria-expanded="false" autocomplete="off" spellcheck="false"><div id="models" class="menu" role="listbox" hidden></div></span>
+      <span class="spacer drag"></span>
+      <select id="mode" title="Orchestration: Off = one model, Auto = fast helpers, Ultra = lead + helpers + advisor" aria-label="Orchestration mode"><option value="auto">Auto</option><option value="ultra">Ultra</option><option value="off">Off</option></select>
+      <select id="team" title="Team that pays" aria-label="Team that pays"><option>Loading teams…</option></select>
+      <span class="credits" id="credits" hidden><span id="bal">—</span></span>
+      <span class="combo"><button id="account" class="acct" aria-haspopup="menu" aria-expanded="false"><span class="avatar" id="avatar"></span><span id="uname"></span><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+        <div id="accountmenu" class="menu right" role="menu" hidden>
+          <div class="who"><b id="mname"></b><small id="memail"></small></div>
+          <a id="openhypery" class="opt" role="menuitem" href="https://hypery.ai" target="_blank" rel="noopener">Open Hypery account</a>
+          <button id="signout" class="opt" role="menuitem">Sign out</button>
+        </div></span>
+    </nav>
+    <div id="nocredits" class="banner" hidden>This team is out of credits. Pick a team with credits in the toolbar to keep chatting.</div>
+    <main id="chat"></main>
+    <form id="composer"><div class="field">
+      <textarea id="input" rows="1" placeholder="Message Deskmate" aria-label="Message"></textarea>
+      <button id="send" type="submit" aria-label="Send" disabled><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V2M2.5 6.5 7 2l4.5 4.5"/></svg></button>
+    </div></form>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+const CLIENT_ID = 'app_1795914477627_6aj39t1l6', SCOPE = 'read ai:chat ai:models billing:read';
+const HY = 'https://hypery.ai';
+// Hypery SDK: model call, agent loop and subagents (https://github.com/hyperyai/hypery-sdk/blob/main/docs/AGENTS.md).
+import { createHyperyModel, createAgentRuntime, runAgentLoop, orchestrationTools, execOrchestrationTool, isAgentModelError, BUILTIN_PROFILES, ORCHESTRATOR_GUIDANCE,
+  parseOrchestrationSkill, chooseOrchestrationSkill, createOrchestration, indexedDbStore }
+  from 'https://cdn.jsdelivr.net/npm/@hyperyai/sdk@3.2.2/dist/agents/index.js/+esm';
+
+// An installed artifact app can't fetch() other sites, but it can run curl. curlFetch is a drop-in fetch
+// that returns a real, streamed Response, so the SDK (and our own calls) work unchanged.
+function curlFetch(url, { method = 'GET', headers = {}, body, signal } = {}) {
+  const h = headers instanceof Headers ? Object.fromEntries(headers) : headers;
+  const p = desktop.childProcess.spawn('curl', ['-sSNi', '-X', method, String(url), ...Object.entries(h).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), ...(body != null ? ['--data-binary', '@-'] : [])]);
+  signal?.addEventListener?.('abort', () => p.kill());
+  const enc = new TextEncoder();
+  return new Promise((resolve, reject) => {
+    let head = '', ctrl, started = false;
+    const stream = new ReadableStream({ start: (c) => { ctrl = c; } });
+    p.stdout.on('data', (chunk) => {
+      if (started) return ctrl.enqueue(enc.encode(chunk));
+      head += chunk;
+      for (let m; !started && (m = head.match(/\r?\n\r?\n/));) {
+        const block = head.slice(0, m.index), status = +block.match(/^HTTP\/[\d.]+ (\d{3})/)?.[1];
+        head = head.slice(m.index + m[0].length);
+        if (status === 100) continue;                       // skip "100 Continue"
+        started = true;
+        const hs = new Headers();
+        for (const l of block.split(/\r?\n/).slice(1)) { const i = l.indexOf(':'); if (i > 0) try { hs.append(l.slice(0, i).trim(), l.slice(i + 1).trim()); } catch {} }
+        resolve(new Response([204, 304].includes(status) ? null : stream, { status, headers: hs }));
+        if (head) ctrl.enqueue(enc.encode(head));
+      }
+    });
+    p.on('error', reject);
+    p.on('close', () => { if (started) { try { ctrl.close(); } catch {} } else reject(new TypeError('Network request failed')); });
+    if (body != null) p.stdin.write(String(body)).then(() => p.stdin.end());
+  });
+}
+const hf = (url, init) => (desktop?.childProcess ? curlFetch : fetch)(url, init);
+
+// JSON helper for the REST calls (sign-in, teams, wallet, models): parsed body plus `status`.
+async function hy(path, { token, team, json, form, method } = {}) {
+  const body = json ? JSON.stringify(json) : form ? new URLSearchParams(form).toString() : undefined;
+  const headers = { ...(token && { Authorization: `Bearer ${token}` }), ...(team && { 'x-hypery-active-organization-id': team }), ...(body && { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }) };
+  const r = await hf(HY + path, { method: method || (body ? 'POST' : 'GET'), headers, body });
+  const text = await r.text();
+  try { return { status: r.status, ...JSON.parse(text) }; } catch { return { status: r.status, error: text }; }
+}
+
+const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = (s) => s.split('```').map((p, i) => i % 2
+  ? `<pre><code>${esc(p.replace(/^[\w+-]*\n/, ''))}</code></pre>`
+  : esc(p).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')).join('');
+const errText = (r) => { const e = r?.error; return typeof e === 'string' ? e : e?.message || r?.message || JSON.stringify(e ?? r); };
+
+// ---------- Dock icon ----------
+function drawIcon(S) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), u = S / 1024, sq = () => { x.beginPath(); x.roundRect(100 * u, 100 * u, 824 * u, 824 * u, 185 * u); };
+  x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 30 * u; x.shadowOffsetY = 12 * u; sq();
+  let g = x.createLinearGradient(0, 100 * u, 0, 924 * u);
+  g.addColorStop(0, '#64d2ff'); g.addColorStop(.45, '#0a84ff'); g.addColorStop(1, '#3a37b8');
+  x.fillStyle = g; x.fill(); x.restore();
+  x.save(); sq(); x.clip();
+  g = x.createRadialGradient(512 * u, 60 * u, 0, 512 * u, 60 * u, 760 * u);
+  g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S); x.restore();
+  x.save(); x.shadowColor = 'rgba(10,10,60,.3)'; x.shadowBlur = 28 * u; x.shadowOffsetY = 12 * u;
+  x.beginPath(); x.roundRect(240 * u, 270 * u, 544 * u, 390 * u, 160 * u);
+  x.moveTo(330 * u, 600 * u); x.lineTo(285 * u, 770 * u); x.lineTo(480 * u, 650 * u); x.closePath();
+  g = x.createLinearGradient(0, 270 * u, 0, 770 * u); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e4ecff');
+  x.fillStyle = g; x.fill(); x.restore();
+  g = x.createLinearGradient(380 * u, 0, 644 * u, 0); g.addColorStop(0, '#0a84ff'); g.addColorStop(1, '#5e5ce6');
+  x.fillStyle = g;
+  for (const dx of [-118, 0, 118]) { x.beginPath(); x.arc((512 + dx) * u, 465 * u, 40 * u, 0, Math.PI * 2); x.fill(); }
+  return c;
+}
+const iconUrl = drawIcon(256).toDataURL('image/png');
+$$('img.logo').forEach((i) => (i.src = iconUrl));
+document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: iconUrl }));
+
+// ---------- Desktop shell ----------
+let desktop = null;
+try { desktop = await claude?.use?.('desktop'); } catch {}
+if (desktop?.childProcess) {
+  document.documentElement.classList.add('native');
+  try { await desktop.window?.setOptions({ titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 19 }, dragHeight: 10, vibrancy: 'sidebar', width: 1040, height: 720 }); } catch {}
+  try { await desktop.app?.dock?.setIcon(iconUrl); } catch {}
+} else if (desktop) {
+  // Inside a Claude artifact view but not installed: the sandbox blocks network calls, so ask to install.
+  $('#auth-start').innerHTML = '<p>Deskmate runs as a desktop app. Install it to sign in and chat.</p>';
+  $('#signin').style.display = 'none';
+  try {
+    if (await desktop.install.state() === 'available') {
+      $('#install').hidden = false;
+      $('#install').onclick = async () => { try { await desktop.install.request(); } catch {} };
+    } else $('#auth-start').innerHTML += '<p>Open it in the Claude desktop app, then choose <b>Install as app</b> from its menu.</p>';
+  } catch {}
+}
+
+// ---------- Session ----------
+let session = store.get('deskmate.session'), teamId = store.get('deskmate.team'), messages = [], busy = false, signinRun = 0;
+function save(t) {
+  session = t ? { access_token: t.access_token, refresh_token: t.refresh_token ?? session?.refresh_token, expires_at: Date.now() + (t.expires_in ?? 3600) * 1000 } : null;
+  store.set('deskmate.session', session);
+}
+async function refresh() {
+  const t = session?.refresh_token && await hy('/api/oauth/token', { form: { grant_type: 'refresh_token', refresh_token: session.refresh_token, client_id: CLIENT_ID } });
+  if (!t?.access_token) { save(null); showAuth('Your session expired. Please sign in again.'); throw new Error('signed out'); }
+  save(t);
+}
+async function token() { if (session && session.expires_at - 60_000 < Date.now()) await refresh(); return session?.access_token; }
+async function api(path, o = {}) {
+  let r = await hy(path, { team: teamId, ...o, token: await token() });
+  if (r.status === 401) { await refresh(); r = await hy(path, { team: teamId, ...o, token: session.access_token }); }
+  return r;
+}
+
+function showAuth(err) {
+  signinRun++;
+  $('#main').hidden = true; $('#auth').hidden = false;
+  $('#auth-start').hidden = false; $('#auth-code').hidden = true; $('#cancel').hidden = true;
+  $('#signin').hidden = false; $('#signin').disabled = false;
+  $('#auth-err').hidden = !err; $('#auth-err').textContent = err || '';
+}
+async function signIn() {
+  const run = ++signinRun;
+  $('#signin').disabled = true; $('#auth-err').hidden = true;
+  try {
+    const start = await hy('/api/oauth/device_authorization', { form: { client_id: CLIENT_ID, scope: SCOPE } });
+    if (!start.device_code) throw new Error(start.error_description || errText(start) || 'Could not start sign-in.');
+    $('#usercode').textContent = start.user_code;
+    $('#verify').href = start.verification_uri_complete || start.verification_uri;
+    $('#auth-start').hidden = true; $('#auth-code').hidden = false; $('#signin').hidden = true; $('#cancel').hidden = false;
+    let interval = start.interval || 5;
+    for (;;) {
+      await new Promise((r) => setTimeout(r, interval * 1000));
+      if (run !== signinRun) return;
+      const t = await hy('/api/oauth/token', { form: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: start.device_code, client_id: CLIENT_ID } });
+      if (run !== signinRun) return;
+      if (t.access_token) { save(t); break; }
+      if (t.error === 'slow_down') interval += 5;
+      else if (t.error !== 'authorization_pending') throw new Error(t.error === 'access_denied' ? 'Sign-in was declined.' : t.error === 'expired_token' ? 'That code expired. Please try again.' : errText(t));
+    }
+    boot();
+  } catch (e) { if (run === signinRun) showAuth(e.message); }
+}
+async function signOut() {
+  const rt = session?.refresh_token;
+  save(null); teamId = null; store.set('deskmate.team', null); messages = []; showAuth();
+  if (rt) hy('/api/oauth/revoke', { form: { token: rt, client_id: CLIENT_ID } }).catch(() => {});
+}
+
+// ---------- Data ----------
+async function loadProfile() {
+  const me = await api('/api/user/me');
+  const name = me?.name || me?.email || 'Signed in';
+  $('#uname').textContent = name; $('#mname').textContent = me?.name || name; $('#memail').textContent = me?.email || '';
+  if (me?.slug) $('#openhypery').href = `${HY}/settings/${encodeURIComponent(me.slug)}/dashboard`;
+  $('#avatar').textContent = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+}
+async function loadWallet() {
+  if (!session) return;
+  const w = await api('/api/wallet/state').catch(() => null);
+  if (!w?.balance) { $('#credits').hidden = true; return; }
+  const bal = w.balance.current ?? 0;
+  // vag_passthrough teams pay per use on their card and their balance always reads 0: show nothing for them.
+  $('#credits').hidden = w.mode === 'vag_passthrough';
+  $('#bal').textContent = `${Math.floor(bal).toLocaleString()} credits`;
+  $('#bal').title = `$${(bal / 100).toFixed(2)}`;
+  $('#credits').classList.toggle('low', !!w.lowBalance?.isLow);
+  if (bal > 0) $('#nocredits').hidden = true;
+}
+async function loadTeams() {
+  const r = await api('/api/auth/list_memberships');
+  const teams = (r?.memberships || []).map((m) => m.team);
+  if (!teams.length) { $('#team').hidden = true; return; }
+  const sel = $('#team');
+  sel.innerHTML = teams.map((t) => `<option value="${esc(t.id)}">${esc(t.isPersonal ? 'Personal' : t.name)}</option>`).join('');
+  if (!teams.some((t) => t.id === teamId)) teamId = (teams.find((t) => t.isPersonal) || teams[0]).id;
+  sel.value = teamId; store.set('deskmate.team', teamId);
+}
+// Model combobox: <input list> filters ~1,000 models as you type; the label maps back to the model id.
+let models = new Map(), modelId = null;
+function pickModel(label) {
+  const input = $('#model');
+  if (models.has(label)) { modelId = models.get(label); input.value = label; input.title = modelId; store.set('deskmate.model', modelId); }
+  else input.value = [...models].find(([, id]) => id === modelId)?.[0] || '';
+}
+async function loadModels() {
+  const r = await hy('/api/v1/models?category=chat&limit=1000').catch(() => null);
+  const list = (r?.data || []).slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
+  const want = store.get('deskmate.model') || 'openai/gpt-5.4-mini';
+  if (!list.length) list.push({ id: want, name: want });
+  models = new Map(list.map((m) => [`${m.name || m.id}${m.pricing_tier_label ? ' · ' + m.pricing_tier_label : ''}`, m.id]));
+  pickModel([...models].find(([, id]) => id === want)?.[0] || models.keys().next().value);
+}
+
+// ---------- Chat ----------
+// ---------- Chat history (the SDK's indexedDbStore: one record per chat) ----------
+const kv = indexedDbStore('deskmate');
+let chatId = crypto.randomUUID();
+async function saveChat() {
+  if (!messages.some((m) => m.role === 'user')) return;
+  const first = messages.find((m) => m.role === 'user');
+  await kv.set(`chat:${chatId}`, { id: chatId, title: String(first.content).slice(0, 60), updated: Date.now(), messages, html: $('#chat').innerHTML }).catch(() => {});
+  renderSidebar();
+}
+async function listChats() {
+  const keys = await kv.keys('chat:').catch(() => []);
+  return (await Promise.all(keys.map((k) => kv.get(k)))).filter(Boolean).sort((a, b) => b.updated - a.updated);
+}
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+async function renderSidebar() {
+  const list = await listChats();
+  $('#chatlist').innerHTML = list.map((c) => `<div class="item${c.id === chatId ? ' cur' : ''}" data-id="${esc(c.id)}" title="${esc(c.title)}"><span>${esc(c.title)}</span><small>${ago(c.updated)}</small><button class="del" data-del="${esc(c.id)}" title="Delete chat" aria-label="Delete chat">×</button></div>`).join('') || '<div class="none">No chats yet</div>';
+  $('#chattitle').textContent = list.find((c) => c.id === chatId)?.title || 'New chat';
+}
+async function openChat(id) {
+  const c = await kv.get(`chat:${id}`); if (!c) return;
+  chatId = c.id; messages = c.messages; $('#chat').innerHTML = c.html; $('#chat').scrollTop = 1e9; renderSidebar(); $('#input').focus();
+}
+async function newChat() { await saveChat(); chatId = crypto.randomUUID(); messages = []; emptyState(); renderSidebar(); $('#input').focus(); }
+
+function emptyState() {
+  $('#chat').innerHTML = `<div class="empty"><img src="${iconUrl}" alt=""><h2>How can I help?</h2><div>Pick a model above and ask anything.</div>
+    <div class="chips">${['Explain a concept simply', 'Draft a polite email', 'Review my code', 'Plan my week'].map((t) => `<button type="button">${t}</button>`).join('')}</div></div>`;
+  $$('.chips button').forEach((b) => (b.onclick = () => { $('#input').value = b.textContent + ': '; $('#input').focus(); grow(); }));
+}
+function bubble(role, html) {
+  if ($('#chat .empty')) $('#chat').innerHTML = '';
+  const row = Object.assign(document.createElement('div'), { className: `row ${role}` });
+  row.innerHTML = `<div class="msg">${html}</div>`;
+  $('#chat').append(row); $('#chat').scrollTop = 1e9;
+  return row.firstChild;
+}
+// ---------- Agents (Hypery SDK) ----------
+const callModel = createHyperyModel({ fetch: hf, gatewayUrl: HY, token: () => token(), team: () => teamId, model: () => modelId });
+const helpers = BUILTIN_PROFILES.filter((p) => p.readOnly);   // planner, explorer, reviewer
+// generate_image: the agent's (and its helpers') way to make pictures, whatever chat model is picked —
+// the PopCraft/Nihmbus pattern. It draws with an image model and shows the result in the current reply.
+const IMAGE_MODEL = 'google/gemini-3.1-flash-image';
+const imageTool = { readOnly: true, spec: { type: 'function', function: { name: 'generate_image',
+  description: 'Create one image from a detailed prompt and show it to the user. For several images, call it several times in the same turn (they run in parallel).',
+  parameters: { type: 'object', properties: { prompt: { type: 'string', description: 'What the image shows, in detail' } }, required: ['prompt'] } } } };
+let showImages = null;
+
+// Orchestration skills (SDK docs §8; same format as Nihmbus's lib/agent/orchestration-skills/*.md).
+// A skill picks the model for each role; the SDK picks the skill per request for the chosen mode.
+const SKILLS = [`---
+name: auto-light
+kind: orchestration
+description: Everyday requests — answer a question, write something short, make a few images. The picked chat model stays in charge; read-only helpers run on a fast model.
+modes: auto
+swarm: anthropic/claude-haiku-5.5
+swarm_effort: low
+swarm_fallback: anthropic/claude-haiku-4.5
+max_concurrent: 3
+---
+Do small requests yourself. For several images, call generate_image once per image in the same turn. Start a helper only for an independent part of a bigger request, and use what it reports.`,
+`---
+name: ultra-deep-work
+kind: orchestration
+description: Big or multi-part requests — research across several topics, long documents, image series. A strong lead plans and fans out, a fast swarm does the legwork, an advisor reviews the plan and the result.
+modes: ultra
+lead: anthropic/claude-sonnet-5.5
+lead_effort: high
+lead_fallback: anthropic/claude-sonnet-4.5
+swarm: anthropic/claude-haiku-5.5
+swarm_effort: low
+swarm_fallback: anthropic/claude-haiku-4.5
+advisor: anthropic/claude-opus-5.5
+advisor_triggers: plan, done, error
+max_concurrent: 6
+---
+Plan first: name the parts and what done looks like. Fan out independent parts to helpers in parallel (explorer for facts, planner for structure, reviewer to check the result). Merge what comes back into one clear answer.`,
+].map(parseOrchestrationSkill).filter(Boolean);
+let orch = null;
+async function runImageTool(c) {
+  let prompt = ''; try { prompt = JSON.parse(c.argsText || '{}').prompt || ''; } catch {}
+  const g = await generateImage([{ role: 'user', content: prompt }], IMAGE_MODEL);
+  const ok = !g.failed && g.urls.length > 0;
+  if (ok) showImages?.(g.urls);
+  const why = g.status === 402 ? 'the team is out of credits' : (g.failed ? errText(g) : 'the model returned no image');
+  return { id: c.id, name: c.name, argsText: c.argsText, ok, summary: ok ? 'Image shown' : 'Image failed',
+    content: ok ? `Generated ${g.urls.length} image(s) and showed them to the user. Prompt: ${prompt}` : `Image generation failed: ${why}` };
+}
+const runtime = createAgentRuntime({
+  callModel,
+  childModel: (ctx) => orch?.childModel(ctx.profile.model) ?? null,   // the skill's swarm/lead model per helper
+  maxConcurrent: () => orch?.maxConcurrent ?? 2,
+  profiles: () => helpers,
+  childTools: () => [imageTool],
+  execChildTool: (c) => runImageTool(c),
+  childSystemPrompt: (ctx) => ctx.profile.instructions,
+  onEvent: (e) => { if (e.type === 'session') agentNote?.(`${e.profile}: ${e.status}`); },
+});
+let agentNote = null;
+const SYSTEM = `You are Deskmate, a helpful desktop assistant. Answer directly and briefly.
+You can create images: call generate_image (once per image; call it several times in one turn for several images). Never say you cannot make images.
+For a large multi-part request you may start helper agents (planner, explorer, reviewer) with the task tool; they can also generate images. Most requests need no helpers.
+
+${ORCHESTRATOR_GUIDANCE}`;
+async function chat(onDelta) {
+  const mode = $('#mode').value, task = String(messages.at(-1)?.content ?? '');
+  const skill = mode === 'off' ? null : await chooseOrchestrationSkill(callModel, SKILLS, task, mode).catch(() => null);
+  orch = createOrchestration(callModel, { mode, skill, onEvent: (e) => { if (e.type === 'skill') agentNote?.(`skill: ${e.skill}`); if (e.type === 'role:model') agentNote?.(`${e.role}: ${e.model}`); } });
+  const run = () => runAgentLoop({
+    messages: [{ role: 'system', content: orch.guidance ? `${SYSTEM}\n\n${orch.guidance}` : SYSTEM }, ...messages],
+    tools: [imageTool, ...orchestrationTools(runtime, helpers)],
+    callModel: orch.callModel,
+    advise: orch.advise,
+    route: orch.route,
+    execTool: (c) => (c.name === 'generate_image' ? runImageTool(c) : execOrchestrationTool(runtime, c)),
+    drainNotifications: () => runtime.drainParentNotifications(),
+    hooks: { onTextDelta: onDelta },
+    maxRounds: 10,
+  });
+  try { return await run(); }
+  catch (e) { if (e?.status !== 401) throw e; await refresh(); return run(); }
+}
+// Image models (id contains "image", e.g. google/gemini-3.1-flash-image) answer through a
+// non-streaming chat completion with modalities: ['image', 'text'] — the same call Nihmbus and
+// PopCraft make (nihmbus lib/agent/hypery-provider.ts). Images arrive in message.images.
+async function generateImage(msgs, model) {
+  const r = await api('/api/v1/chat/completions', { json: { model, stream: false, messages: msgs, modalities: ['image', 'text'] } });
+  if (r.status >= 400 || r.error) return { ...r, failed: true };
+  const m = r.choices?.[0]?.message || {}, urls = [];
+  for (const img of m.images ?? []) { const u = typeof img === 'string' ? img : img?.image_url?.url; if (u) urls.push(u); }
+  if (Array.isArray(m.content)) for (const part of m.content) if (part?.image_url?.url) urls.push(part.image_url.url);
+  const text = typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.map((p) => p?.text || '').join('') : '');
+  return { text, urls };
+}
+const imgHtml = (u) => u.startsWith('data:image/') ? `<img src="${esc(u)}" alt="Generated image">`
+  : u.startsWith('https://') ? `<a href="${esc(u)}" target="_blank" rel="noopener">Open generated image</a>` : '';
+async function sendMessage(text) {
+  if (busy || !text) return;
+  busy = true; $('#send').disabled = true;
+  bubble('user', md(text)); messages.push({ role: 'user', content: text });
+  const el = bubble('assistant', '<div class="agents" hidden></div><div class="txt"><span class="dots"><span></span><span></span><span></span></span></div><div class="imgs"></div>');
+  const txt = el.querySelector('.txt'), imgs = el.querySelector('.imgs'), agents = el.querySelector('.agents');
+  showImages = (urls) => { txt.querySelector('.dots')?.remove(); imgs.insertAdjacentHTML('beforeend', urls.map(imgHtml).join('')); };
+  let out = '', queued = false, notes = [];
+  const paint = () => { queued = false; agents.hidden = !notes.length; agents.innerHTML = notes.map((n) => `<div>⧉ ${esc(n)}</div>`).join(''); txt.innerHTML = md(out); const c = $('#chat'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = 1e9; };
+  try {
+    if (/image/i.test(modelId)) {
+      const g = await generateImage(messages, modelId);
+      if (!g.failed && (g.urls.length || g.text)) {
+        txt.innerHTML = md(g.text); showImages(g.urls);
+        messages.push({ role: 'assistant', content: g.text || '[image]' });
+        busy = false; $('#send').disabled = !$('#input').value.trim(); loadWallet(); saveChat(); return;
+      }
+      if (!g.failed) throw new Error('This model returned no image or text. Try another model.');
+      if (g.status === 402) throw { status: 402 };
+      throw new Error(g.error?.message || errText(g));
+    }
+    agentNote = (n) => { notes.push(n); paint(); };
+    const outcome = await chat((d) => { out += d; if (!queued) { queued = true; requestAnimationFrame(paint); } });
+    out = outcome.text || out;
+    if (!out.trim() && !imgs.children.length) throw new Error('This model returned an empty reply. Try another model.');
+    paint();
+    messages = outcome.messages.slice(1);
+  } catch (e) {
+    messages.pop(); agentNote = null;
+    if (e?.message !== 'signed out') {
+      el.classList.add('err');
+      if (e?.status === 402 || e?.code === 'ai_credits') { el.textContent = `${$('#team').selectedOptions[0]?.textContent || 'This team'} is out of credits. Pick a team with credits in the toolbar.`; $('#nocredits').hidden = false; }
+      else el.textContent = (isAgentModelError(e) || e?.message) ? e.message : 'Something went wrong.';
+    }
+  }
+  busy = false; $('#send').disabled = !$('#input').value.trim();
+  loadWallet(); saveChat();
+}
+const grow = () => { const t = $('#input'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; $('#send').disabled = busy || !t.value.trim(); };
+
+// ---------- Wiring ----------
+$('#signin').onclick = signIn;
+$('#cancel').onclick = () => showAuth();
+const accountMenu = (open) => { $('#accountmenu').hidden = !open; $('#account').setAttribute('aria-expanded', String(open)); };
+$('#account').onclick = () => accountMenu($('#accountmenu').hidden);
+$('#openhypery').onclick = () => accountMenu(false);
+$('#signout').onclick = () => { accountMenu(false); signOut(); };
+document.addEventListener('click', (e) => { if (!e.target.closest('#account, #accountmenu')) accountMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') accountMenu(false); });
+$('#newchat').onclick = () => { if (!busy) newChat(); };
+$('#chatlist').onclick = async (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) { await kv.delete(`chat:${del.dataset.del}`); if (del.dataset.del === chatId) { chatId = crypto.randomUUID(); messages = []; emptyState(); } return renderSidebar(); }
+  const o = e.target.closest('[data-id]'); if (o && !busy && o.dataset.id !== chatId) openChat(o.dataset.id);
+};
+const setSidebar = (show) => { document.documentElement.classList.toggle('sidebar-hidden', !show); store.set('deskmate.sidebar', show); };
+setSidebar(store.get('deskmate.sidebar') ?? true);
+$('#togglesidebar').onclick = () => setSidebar(document.documentElement.classList.contains('sidebar-hidden'));
+// Model combobox: our own filtered list (native <datalist> popups don't show in the installed app window).
+function menu(q) {
+  const t = q.trim().toLowerCase(), m = $('#models');
+  const hits = [...models].filter(([l, id]) => !t || l.toLowerCase().includes(t) || id.toLowerCase().includes(t)).slice(0, 80);
+  m.innerHTML = hits.map(([l, id], i) => `<div class="opt${i ? '' : ' on'}" role="option" data-l="${esc(l)}">${esc(l)}<small>${esc(id)}</small></div>`).join('') || '<div class="none">No models match</div>';
+  m.hidden = false; $('#model').setAttribute('aria-expanded', 'true');
+}
+function closeMenu(label) { $('#models').hidden = true; $('#model').setAttribute('aria-expanded', 'false'); pickModel(label ?? ''); }
+$('#model').onfocus = (e) => { e.target.select(); menu(''); };
+$('#model').oninput = (e) => menu(e.target.value);
+$('#model').onblur = () => closeMenu();
+$('#models').onmousedown = (e) => { const o = e.target.closest('.opt'); if (o) { e.preventDefault(); closeMenu(o.dataset.l); $('#input').focus(); } };
+$('#model').onkeydown = (e) => {
+  const opts = [...$$('#models .opt')], i = opts.findIndex((o) => o.classList.contains('on'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!opts.length) return;
+    opts[i]?.classList.remove('on');
+    const n = opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length]; n.classList.add('on'); n.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') { e.preventDefault(); closeMenu(opts[i]?.dataset.l); $('#input').focus(); }
+  else if (e.key === 'Escape') { closeMenu(); e.target.blur(); }
+};
+$('#mode').value = store.get('deskmate.mode') || 'auto';
+$('#mode').onchange = (e) => store.set('deskmate.mode', e.target.value);
+$('#team').onchange = (e) => { teamId = e.target.value; store.set('deskmate.team', teamId); $('#nocredits').hidden = true; loadWallet(); };
+$('#input').oninput = grow;
+$('#input').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); } };
+$('#composer').onsubmit = (e) => { e.preventDefault(); const t = $('#input').value.trim(); if (!t || busy) return; $('#input').value = ''; grow(); sendMessage(t); };
+addEventListener('focus', loadWallet);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadWallet(); });
+
+async function boot() {
+  if (!session) return showAuth();
+  $('#auth').hidden = true; $('#main').hidden = false;
+  if (!messages.length) emptyState();
+  $('#input').focus();
+  await Promise.allSettled([loadProfile(), loadTeams().then(loadWallet), loadModels(), renderSidebar()]);
+}
+boot();
+</script>
