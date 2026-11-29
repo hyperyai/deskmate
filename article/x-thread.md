@@ -1,4 +1,4 @@
-# X thread (post from @hyperyai)
+# X thread (posts from @spacedevin)
 
 Attach `assets/00-hero-tacos.jpg` to post 1, `assets/03-device-approval.jpg` to post 3,
 `assets/architecture.png` to post 5.
