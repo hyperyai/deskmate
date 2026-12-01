@@ -2,7 +2,7 @@
 
 Images: `assets/00-hero-tacos.jpg` on post 1, `assets/01-signed-in.webp` on post 4,
 `assets/03-device-approval.jpg` on post 7, `assets/02-image-and-agents.webp` on post 11,
-`assets/architecture.png` on post 15. Put the dev.to link in post 16 once the article is live.
+`assets/architecture.png` on post 15.
 
 ---
 
@@ -106,4 +106,4 @@ Everything is open source: the app, the Claude Code skill, all 22 findings, the 
 
 github.com/hyperyai/deskmate
 
-The full write-up, with all the code: [dev.to link]
+The full write-up, with all the code: https://dev.to/spacedevin/i-built-a-real-mac-app-with-claudes-new-install-as-app-one-html-file-no-server-full-ai-backend-339b

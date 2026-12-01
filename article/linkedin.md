@@ -1,6 +1,6 @@
 # LinkedIn post
 
-Attach `assets/00-hero-tacos.jpg`. Put the dev.to link in the first comment, not the post (LinkedIn shows posts with links to fewer people).
+Attach `assets/00-hero-tacos.jpg`. Put the dev.to link (https://dev.to/spacedevin/i-built-a-real-mac-app-with-claudes-new-install-as-app-one-html-file-no-server-full-ai-backend-339b) in the first comment, not the post (LinkedIn shows posts with links to fewer people).
 
 ---
 

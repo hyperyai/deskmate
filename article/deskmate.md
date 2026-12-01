@@ -1,6 +1,6 @@
 ---
 title: "I built a real Mac app with Claude's new Install as app: one HTML file, no server, full AI backend"
-published: false
+published: true
 description: "Sign-in, teams, 1,000 models, image generation, subagents and a native macOS sidebar, in one 730-line HTML file that Claude Code wrote and Claude installed. Every wall I hit, the code that got past it, and how to build your own."
 tags: claude, ai, javascript, desktop
 cover_image: https://raw.githubusercontent.com/hyperyai/deskmate/main/assets/00-hero-tacos.jpg
